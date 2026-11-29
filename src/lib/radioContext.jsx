@@ -3,10 +3,10 @@ import { base44 } from '@/api/base44Client';
 
 // PARRILLA SONORIA FM (en la hora local de la zona de cada oyente; abajo, horas locales):
 //   00:00-02:00  Todo SONORIA      -> todo el catálogo (pocas canciones electrónicas: se repetían mucho)
-//   02:00-05:00  Latino Total       -> pop, rock y urbano/reguetón latino
+//   02:00-05:00  Latino Total       -> pop, rock, urbano/reguetón latino y regional mexicano
 //   05:00-10:00  Pop Rock           -> pop y rock
 //   10:00-16:00  Top Sonoria        -> Top 10 por "me gusta" y variedad de todo el catálogo
-//   16:00-20:00  Latino Total       -> pop, rock y urbano/reguetón latino
+//   16:00-20:00  Latino Total       -> pop, rock, urbano/reguetón latino y regional mexicano
 //   20:00-22:00  Todo SONORIA      -> todo el catálogo (pocas baladas: se repetían mucho)
 //   22:00-24:00  Todo SONORIA      -> todo el catálogo, incluidas las canciones en inglés / otros idiomas
 // Es la misma parrilla todos los días de la semana (hoja "Parrilla Sonoria FM").
@@ -143,7 +143,7 @@ const SLOTS = [
   { id: 3, start: 22 * 3600, kind: 'todo' },      // Todo SONORIA 22-24 (todo el catálogo, con las de inglés)
 ];
 const ELECTRONIC_GENRES = new Set(['electrónica']);
-const LATINO_GENRES = new Set(['pop latino', 'pop rock latino', 'urbano/reguetón']);
+const LATINO_GENRES = new Set(['pop latino', 'pop rock latino', 'urbano/reguetón', 'regional mexicano']);
 const BALADAS_GENRES = new Set(['baladas']);
 const POPROCK_GENRES = new Set(['pop rock', 'pop rock latino']);
 const TOP_SIZE = 10;

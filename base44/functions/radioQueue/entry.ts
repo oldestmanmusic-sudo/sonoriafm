@@ -96,7 +96,7 @@ const SLOTS = [
   { id: 3, start: 22 * 3600, kind: 'todo' },
 ];
 const ELECTRONIC_GENRES = new Set(['electrónica']);
-const LATINO_GENRES = new Set(['pop latino', 'pop rock latino', 'urbano/reguetón']);
+const LATINO_GENRES = new Set(['pop latino', 'pop rock latino', 'urbano/reguetón', 'regional mexicano']);
 const BALADAS_GENRES = new Set(['baladas']);
 const POPROCK_GENRES = new Set(['pop rock', 'pop rock latino']);
 const TOP_SIZE = 10;
