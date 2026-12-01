@@ -12,6 +12,7 @@ import ClaimPendingSubmission from '@/components/ClaimPendingSubmission';
 import PreguntaOpinion from '@/components/PreguntaOpinion';
 import { RadioProvider } from '@/lib/radioContext';
 import { base44 } from '@/api/base44Client';
+import { setShareMeta } from '@/lib/seoMeta';
 
 // Título de la pestaña según la página (mejora la pestaña del navegador y las búsquedas).
 const PAGE_TITLES = [
@@ -36,6 +37,19 @@ const PAGE_TITLES = [
 ];
 const SITE_TITLE = 'SONORIA FM';
 
+// Descripción de cada página para buscadores y para compartir. Las fichas de canción,
+// artista y noticia ponen después la suya propia.
+const HOME_DESCRIPTION = 'SONORIA FM es la radio online 24 horas de la música creada con inteligencia artificial. Escucha en directo, vota el TOP 10 y descubre nuevos artistas.';
+const PAGE_DESCRIPTIONS = {
+  '/app': 'Descarga gratis la app de SONORIA FM para Android, compatible con Android Auto. Música creada con IA las 24 horas en tu móvil y en tu coche.',
+  '/artistas': 'Conoce a los artistas de SONORIA FM: proyectos independientes que crean música con inteligencia artificial. Escucha sus canciones y vótalas.',
+  '/programacion': 'Programación de SONORIA FM: qué suena en cada franja del día en la radio online de música creada con IA, en tu hora local.',
+  '/noticias': 'Noticias de SONORIA FM: novedades de la radio, artistas, TOP semanal y actualidad de la música creada con inteligencia artificial.',
+  '/sobre-nosotros': 'Qué es SONORIA FM, la radio online de música creada con inteligencia artificial, abierta a artistas independientes.',
+  '/envia-tu-cancion': '¿Haces música con IA? Envía gratis tu canción a SONORIA FM. Si la aprobamos, suena en la radio y los oyentes pueden votarla.',
+  '/donar': 'Apoya SONORIA FM con una donación y ayuda a que la radio independiente de música creada con IA siga emitiendo las 24 horas.',
+};
+
 export default function Layout() {
   const [playlist, setPlaylist] = useState([]);
   const nowPlaying = playlist[0] || null;
@@ -44,7 +58,9 @@ export default function Layout() {
 
   useEffect(() => {
     const hit = PAGE_TITLES.find(([p]) => location.pathname.startsWith(p));
-    document.title = hit ? `${hit[1]} · ${SITE_TITLE}` : `${SITE_TITLE} · Radio online de música creada con IA`;
+    const title = hit ? `${hit[1]} · ${SITE_TITLE}` : `${SITE_TITLE} · Radio online de música creada con IA`;
+    document.title = title;
+    setShareMeta({ title, description: PAGE_DESCRIPTIONS[location.pathname] || HOME_DESCRIPTION });
   }, [location.pathname]);
 
   // Transición de pantalla: empuje desde la derecha, regreso desde la izquierda.
