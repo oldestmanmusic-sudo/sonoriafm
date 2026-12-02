@@ -24,6 +24,24 @@ const RadioContext = createContext(null);
 
 const FALLBACK_DURATION = 240; // 4 min si falta la duración declarada
 
+// Medio segundo de silencio (WAV de 8 kHz) para "desbloquear" el segundo reproductor con el
+// primer gesto del oyente: así puede arrancar solo, sin gesto, al acabar cada pieza.
+let silentUrl = null;
+function getSilentUrl() {
+  if (silentUrl) return silentUrl;
+  const n = 4000;
+  const buf = new ArrayBuffer(44 + n);
+  const v = new DataView(buf);
+  const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, 'RIFF'); v.setUint32(4, 36 + n, true); str(8, 'WAVE'); str(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+  str(36, 'data'); v.setUint32(40, n, true);
+  new Uint8Array(buf, 44).fill(128);
+  silentUrl = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  return silentUrl;
+}
+
 // Contador anónimo de escucha: código aleatorio que vive solo en memoria (no se guarda
 // en el dispositivo ni identifica a nadie).
 const LISTEN_SID = (Math.random().toString(36).slice(2) + Date.now().toString(36)).slice(0, 32);
@@ -332,9 +350,57 @@ export function RadioProvider({ children, playlist = [] }) {
   const channelRef = useRef(null);
   const tabIdRef = useRef(Math.random().toString(36).slice(2));
   const lastStartRef = useRef(0);
-  // Precarga de la siguiente canción: al terminar una, la siguiente ya está en caché
-  // y entra sin el hueco de silencio de la descarga.
-  const prefetchRef = useRef(null);
+  // RELEVO SIN HUECO: hay dos reproductores. Mientras suena uno, el otro (spare) ya tiene
+  // cargada la pieza siguiente (canción o cuña); al acabar la actual arranca al instante y
+  // los dos intercambian el papel. Antes se cambiaba el archivo del único reproductor y la
+  // descarga de la siguiente dejaba un corte de silencio entre canciones y con las cuñas.
+  const spareRef = useRef(null);
+  const spareTrackRef = useRef(null);
+  const spareUnlockedRef = useRef(false);
+  const volumeRef = useRef(0.75);
+
+  const clearSpare = useCallback(() => {
+    spareTrackRef.current = null;
+    const s = spareRef.current;
+    if (!s) return;
+    try { s.pause(); s.removeAttribute('src'); s.load(); } catch { /* ya libre */ }
+  }, []);
+
+  // Carga en el segundo reproductor la pieza que sigue a la del índice idx.
+  const primeNext = useCallback((schedule, idx) => {
+    const spare = spareRef.current;
+    if (!spare || !schedule.length) return;
+    try {
+      const cur = schedule[idx];
+      const nx = schedule[(idx + 1) % schedule.length];
+      const nxUrl = nx && nx.track && nx.track.audio_url;
+      if (!nxUrl || (cur && String(nx.track.id) === String(cur.track.id))) { clearSpare(); return; }
+      if (spareTrackRef.current && String(spareTrackRef.current.id) === String(nx.track.id) && spare.getAttribute('src') === nxUrl) return;
+      spare.preload = 'auto';
+      spare.src = nxUrl;
+      spare.load();
+      spareTrackRef.current = nx.track;
+    } catch { /* la precarga es opcional */ }
+  }, [clearSpare]);
+
+  // Con el gesto del oyente, el segundo reproductor suena un instante en silencio: los
+  // navegadores móviles solo dejan arrancar solo a un reproductor que ya ha sonado así.
+  const unlockSpare = useCallback(() => {
+    const s = spareRef.current;
+    if (!s || spareUnlockedRef.current) return Promise.resolve();
+    spareUnlockedRef.current = true;
+    try {
+      s.muted = true;
+      s.src = getSilentUrl();
+      return s.play()
+        .then(() => { s.pause(); })
+        .catch(() => { spareUnlockedRef.current = false; })
+        .then(() => { s.muted = false; });
+    } catch {
+      spareUnlockedRef.current = false;
+      return Promise.resolve();
+    }
+  }, []);
 
   const announcePlay = useCallback(() => {
     lastStartRef.current = Date.now();
@@ -415,18 +481,10 @@ export function RadioProvider({ children, playlist = [] }) {
         announcePlay();
         setIsLoading(false);
         inFlightRef.current = false;
-        try {
-          const nx = schedule[(index + step + 1) % schedule.length];
-          const nxUrl = nx && nx.track && nx.track.audio_url;
-          if (prefetchRef.current) { prefetchRef.current.src = ''; prefetchRef.current = null; }
-          // Los WAV pesan decenas de MB: no se precargan.
-          if (nxUrl && !/\.wav(\?|$)/i.test(nxUrl) && nx.track.id !== item.track.id) {
-            const pf = new Audio();
-            pf.preload = 'auto';
-            pf.src = nxUrl;
-            prefetchRef.current = pf;
-          }
-        } catch { /* la precarga es opcional */ }
+        const playedIdx = (index + step) % schedule.length;
+        unlockSpare().then(() => {
+          if (epochRef.current === myEpoch) primeNext(schedule, playedIdx);
+        });
         return;
       } catch (e) {
         // El navegador pide interacción previa (autoplay bloqueado): ni error ni salto.
@@ -443,7 +501,7 @@ export function RadioProvider({ children, playlist = [] }) {
     // Si ya está sonando algo (otra carga lo arrancó mientras se probaban fuentes),
     // no se marca error: un aviso de fallo con la radio sonando es falso.
     if (audio.paused) setError(true);
-  }, [startAt, announcePlay]);
+  }, [startAt, announcePlay, unlockSpare, primeNext]);
 
   // Entra en la emisión exactamente donde toca según la hora (y vuelta actual).
   const playScheduled = useCallback(async () => {
@@ -485,6 +543,7 @@ export function RadioProvider({ children, playlist = [] }) {
     setError(false);
     setIsLoading(true);
     pausedByUserRef.current = false;
+    clearSpare();
     onDemandRef.current = track;
     setOnDemandTrack(track);
     try {
@@ -514,11 +573,54 @@ export function RadioProvider({ children, playlist = [] }) {
     playScheduled();
   }, [playScheduled]);
 
+  // Relevo: arranca ya la pieza precargada en el segundo reproductor y los intercambia.
+  // Si no puede arrancar, se deshace y se entra por la vía normal (cargando el archivo).
+  const swapToSpare = useCallback((schedule, idx) => {
+    const spare = spareRef.current;
+    const old = audioRef.current;
+    const item = schedule[idx];
+    if (!spare || !old || !item || inFlightRef.current) return false;
+    inFlightRef.current = true;
+    const myEpoch = epochRef.current;
+    audioRef.current = spare;
+    spareRef.current = old;
+    spareTrackRef.current = null;
+    let p;
+    try {
+      spare.volume = volumeRef.current;
+      try { spare.currentTime = 0; } catch { /* sin metadatos aún */ }
+      p = spare.play();
+    } catch (e) {
+      p = Promise.reject(e);
+    }
+    Promise.resolve(p).then(() => {
+      if (epochRef.current !== myEpoch) { inFlightRef.current = false; return; }
+      currentRef.current = item.track;
+      setCurrentTrack(item.track);
+      announcePlay();
+      setIsLoading(false);
+      inFlightRef.current = false;
+      try { old.pause(); old.removeAttribute('src'); old.load(); } catch { /* ya libre */ }
+      primeNext(schedule, idx);
+    }).catch(() => {
+      // Otra reproducción (a la carta) tomó el audio mientras tanto: no se toca nada.
+      if (epochRef.current !== myEpoch) { inFlightRef.current = false; return; }
+      audioRef.current = old;
+      spareRef.current = spare;
+      try { spare.pause(); spare.removeAttribute('src'); spare.load(); } catch { /* ya libre */ }
+      inFlightRef.current = false;
+      setIsPlaying(false);
+      enter(schedule, idx, 0);
+    });
+    return true;
+  }, [enter, primeNext, announcePlay]);
+
   // Al terminar una canción (o si su fuente falla): si el reloj aún apunta a la
   // pista que acaba de sonar, pasa a la siguiente del barajado; si ya empezó la
   // siguiente, conecta donde está la emisión.
+  // Devuelve true si el relevo se hizo con la pieza ya precargada.
   const advance = useCallback(() => {
-    if (!playlistRef.current.length || inFlightRef.current) return;
+    if (!playlistRef.current.length || inFlightRef.current) return false;
     const { schedule, index, offset } = findPosition(playlistRef.current, Date.now());
     // Si el reloj ya avanzó (p. ej. la escucha se colgó con el móvil
     // bloqueado), conectamos en el punto exacto de la emisión, no al inicio
@@ -539,22 +641,37 @@ export function RadioProvider({ children, playlist = [] }) {
         startOffset = 0;
       }
     }
+    const target = schedule[start];
+    if (startOffset === 0 && target && spareRef.current && spareTrackRef.current &&
+        String(spareTrackRef.current.id) === String(target.track.id)) {
+      return swapToSpare(schedule, start);
+    }
     enter(schedule, start, startOffset);
-  }, [enter]);
+    return false;
+  }, [enter, swapToSpare]);
 
   useEffect(() => {
+    // Dos reproductores que se turnan (ver RELEVO SIN HUECO): los avisos solo cuentan si
+    // vienen del que suena ahora.
     const audio = new Audio();
     audio.preload = 'none';
     audio.volume = 0.75;
+    const spare = new Audio();
+    spare.preload = 'auto';
+    spare.volume = 0.75;
     audioRef.current = audio;
+    spareRef.current = spare;
+    spareTrackRef.current = null;
+    spareUnlockedRef.current = false;
 
     const onPlaying = () => { setIsPlaying(true); setIsLoading(false); setError(false); };
     const onPause = () => { setIsPlaying(false); setIsLoading(false); };
     const onWaiting = () => setIsLoading(true);
     const onCanPlay = () => setIsLoading(false);
     const onEnded = () => {
-      setIsPlaying(false);
-      if (onDemandRef.current) onDemandFinished(); else advance();
+      if (onDemandRef.current) { setIsPlaying(false); onDemandFinished(); return; }
+      // Con el relevo precargado no hay parada: no se marca pausa entre canciones.
+      if (!advance()) setIsPlaying(false);
     };
     const onError = () => {
       if (onDemandRef.current) onDemandFinished(); else advance();
@@ -562,7 +679,8 @@ export function RadioProvider({ children, playlist = [] }) {
     const onStalled = () => {
       // Sin audio.load(): resetearía la posición al inicio y la canción
       // se reiniciaría de cero (un salto audible). Solo reanudamos.
-      if (!audio.paused) audio.play().catch(() => {});
+      const a = audioRef.current;
+      if (a && !a.paused) a.play().catch(() => {});
     };
     // Al volver a la pestaña: si el sistema pausó la radio mientras estaba
     // oculta (p. ej. para dar el audio a otra app), reanuda donde toque la
@@ -602,7 +720,8 @@ export function RadioProvider({ children, playlist = [] }) {
       const now = Date.now();
       const delta = (now - lastTick) / 1000;
       lastTick = now;
-      if (audio.paused || audio.muted || audio.volume === 0 || delta <= 0 || delta > 5) return;
+      const a = audioRef.current;
+      if (!a || a.paused || a.muted || a.volume === 0 || delta <= 0 || delta > 5) return;
       heard += delta;
       if (heard < 60) return;
       heard -= 60;
@@ -616,27 +735,30 @@ export function RadioProvider({ children, playlist = [] }) {
         artist: t.artist || '',
       }).catch(() => { /* el contador nunca debe afectar a la radio */ });
     };
-    audio.addEventListener('timeupdate', onTime);
-
-    audio.addEventListener('playing', onPlaying);
-    audio.addEventListener('pause', onPause);
-    audio.addEventListener('waiting', onWaiting);
-    audio.addEventListener('canplay', onCanPlay);
-    audio.addEventListener('stalled', onStalled);
-    audio.addEventListener('ended', onEnded);
-    audio.addEventListener('error', onError);
+    const handlers = {
+      timeupdate: onTime,
+      playing: onPlaying,
+      pause: onPause,
+      waiting: onWaiting,
+      canplay: onCanPlay,
+      stalled: onStalled,
+      ended: onEnded,
+      error: onError,
+    };
+    const wrapped = {};
+    Object.keys(handlers).forEach((k) => {
+      wrapped[k] = (e) => { if (e.target === audioRef.current) handlers[k](e); };
+    });
+    [audio, spare].forEach((el) => {
+      Object.keys(wrapped).forEach((k) => el.addEventListener(k, wrapped[k]));
+    });
 
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
-      audio.pause();
-      audio.removeEventListener('timeupdate', onTime);
-      audio.removeEventListener('playing', onPlaying);
-      audio.removeEventListener('pause', onPause);
-      audio.removeEventListener('waiting', onWaiting);
-      audio.removeEventListener('canplay', onCanPlay);
-      audio.removeEventListener('stalled', onStalled);
-      audio.removeEventListener('ended', onEnded);
-      audio.removeEventListener('error', onError);
+      [audio, spare].forEach((el) => {
+        el.pause();
+        Object.keys(wrapped).forEach((k) => el.removeEventListener(k, wrapped[k]));
+      });
     };
   }, [advance, onDemandFinished, playScheduled]);
 
@@ -778,7 +900,9 @@ export function RadioProvider({ children, playlist = [] }) {
   }, [playScheduled, announcePlay]);
 
   const setVolume = useCallback((v) => {
+    volumeRef.current = v;
     if (audioRef.current) audioRef.current.volume = v;
+    if (spareRef.current) spareRef.current.volume = v;
     setVol(v);
   }, []);
 
