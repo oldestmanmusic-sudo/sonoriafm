@@ -9,6 +9,7 @@ import TopTen from '@/components/TopTen';
 import ArtistCard from '@/components/ArtistCard';
 import LoveTypeBanner from '@/components/LoveTypeBanner';
 import AppBanner from '@/components/AppBanner';
+import NewsTicker from '@/components/NewsTicker';
 import { ArrowRight, Loader2 } from 'lucide-react';
 
 export default function Home() {
@@ -54,6 +55,7 @@ export default function Home() {
 
   return (
     <PullToRefresh onRefresh={refresh}>
+      <NewsTicker />
       <NowPlaying track={nowPlaying} sideLeft={<TopTen tracks={topTen} />} />
 
       <AppBanner />
