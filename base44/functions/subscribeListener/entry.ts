@@ -58,8 +58,9 @@ export default async function(req) {
 
     const day = madridDay.format(new Date());
     const net = await networkKey(req, day);
+    if (!net) return Response.json({ error: 'limit' }, { status: 429 }); // sin tope por conexión no se aceptan altas
     const [sameNet, today] = await Promise.all([
-      net ? find('Subscriber', { net }, MAX_NET_DAY) : [],
+      find('Subscriber', { net }, MAX_NET_DAY),
       find('Subscriber', { day }, MAX_DAY),
     ]);
     if (sameNet.length >= MAX_NET_DAY || today.length >= MAX_DAY) {

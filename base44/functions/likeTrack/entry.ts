@@ -11,6 +11,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 const MAX_NET_TRACK_DAY = 3; // misma conexión, misma canción, mismo día (una familia, p. ej.)
 const MAX_NET_DAY = 30; // misma conexión, mismo día, todas las canciones
 const MAX_ANON_TRACK_DAY = 40; // todos los votos sin cuenta de una canción en un día
+const MAX_ANON_TRACK_DAY_NO_NET = 8; // igual, pero si no se puede calcular la conexión (tope estricto)
 
 const DID = /^[a-z0-9]{16,40}$/;
 
@@ -119,7 +120,7 @@ export default async function(req) {
         if (
           sameNetTrack.length >= MAX_NET_TRACK_DAY ||
           sameNet.length >= MAX_NET_DAY ||
-          anonTrack.length >= MAX_ANON_TRACK_DAY
+          anonTrack.length >= (net ? MAX_ANON_TRACK_DAY : MAX_ANON_TRACK_DAY_NO_NET)
         ) {
           return Response.json({ error: 'limit', likes: track.likes ?? 0 }, { status: 429 });
         }
