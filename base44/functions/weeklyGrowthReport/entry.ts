@@ -76,12 +76,10 @@ export default async function(req) {
     const base44 = createClientFromRequest(req);
     const body = await req.json().catch(() => ({}));
 
-    let allowed = false;
-    if (body && body.force) {
-      const user = await base44.auth.me().catch(() => null);
-      allowed = !!user && user.role === 'admin';
-      if (!allowed) return Response.json({ error: 'Forbidden' }, { status: 403 });
-    }
+    // Siempre administrador: la tarea programada «Informe semanal» corre como administrador.
+    const user = await base44.auth.me().catch(() => null);
+    if (!user || user.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
+    const allowed = !!(body && body.force);
     if (!allowed) {
       const parts = new Intl.DateTimeFormat('en-GB', {
         timeZone: 'Europe/Madrid', weekday: 'short', hour: '2-digit', hourCycle: 'h23',

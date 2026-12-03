@@ -48,7 +48,7 @@ export default async function(req) {
     // Si la cola se queda corta (la tarea programada no ha corrido), se rellena aquí mismo.
     if (!last || last.ends_at < Math.max(t, Date.now()) + MIN_AHEAD_MS) {
       try {
-        await base44.asServiceRole.functions.invoke('radioQueue', { zone });
+        await base44.asServiceRole.functions.invoke('radioQueue', { zone, k: Deno.env.get('RADIO_INTERNAL_KEY') || '' });
         queue = await loadQueue(db, zone);
       } catch (e) {
         /* se responde con lo que haya */

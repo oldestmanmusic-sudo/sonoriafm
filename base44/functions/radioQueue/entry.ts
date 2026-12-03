@@ -341,8 +341,20 @@ function nextEntry(last, lists, byId) {
 
 const toList = (r) => (Array.isArray(r) ? r : (r?.items ?? []));
 
+// Solo pueden regenerar la cola: un administrador (la tarea programada «Mantener parrilla» y el panel
+// corren como administrador) o la propia radio (radioNow) con la clave interna RADIO_INTERNAL_KEY.
+async function authorized(req, body) {
+  try {
+    const me = await createClientFromRequest(req).auth.me();
+    if (me && me.role === 'admin') return true;
+  } catch { /* sin sesión */ }
+  const key = Deno.env.get('RADIO_INTERNAL_KEY');
+  return !!key && !!body && typeof body.k === 'string' && body.k === key;
+}
+
 export default async function(req) {
   const body = await req.json().catch(() => ({}));
+  if (!(await authorized(req, body))) return Response.json({ error: 'No autorizado' }, { status: 401 });
   const only = body && ZONES[body.zone] ? [body.zone] : Object.keys(ZONES);
   const out = {};
   for (const z of only) {
