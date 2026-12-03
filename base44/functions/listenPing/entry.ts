@@ -41,7 +41,7 @@ export default async function(req) {
     if (tooMany(req, sid)) return Response.json({ ok: true, skipped: true }); // se ignora sin avisar
     // Mismo sid: como mucho un ping cada 45 s (se mira en la base de datos, vale entre instancias).
     try {
-      const prev = await base44.asServiceRole.entities.ListenStat.filter({ sid }, '-created_date', 1);
+      const prev = await base44.asServiceRole.entities.ListenStat.filter({ sid }, { sort: '-created_date', limit: 1 });
       const last = (Array.isArray(prev) ? prev : prev?.items ?? [])[0];
       if (last?.created_date && Date.now() - new Date(String(last.created_date) + (String(last.created_date).endsWith('Z') ? '' : 'Z')).getTime() < MIN_GAP_MS) {
         return Response.json({ ok: true, skipped: true });
