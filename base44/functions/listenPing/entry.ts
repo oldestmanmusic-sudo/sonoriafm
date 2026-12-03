@@ -18,15 +18,10 @@ const madridDay = new Intl.DateTimeFormat('en-CA', {
 // Topes anti-abuso en memoria (no se guarda nada ni la IP): la web manda un ping por minuto escuchado.
 const MIN_GAP_MS = 45_000; // mismo sid: como mucho un ping cada 45 s
 const MAX_PER_HOUR = 600; // misma conexión: tope por hora (varios oyentes tras la misma IP)
-const lastBySid = new Map<string, number>();
 const hitsByNet = new Map<string, { start: number; n: number }>();
 function tooMany(req: Request, sid: string): boolean {
   const now = Date.now();
-  if (lastBySid.size > 20000) lastBySid.clear();
   if (hitsByNet.size > 20000) hitsByNet.clear();
-  const last = lastBySid.get(sid);
-  if (last && now - last < MIN_GAP_MS) return true;
-  lastBySid.set(sid, now);
   const h = ['cf-connecting-ip', 'x-real-ip', 'x-forwarded-for'].find((n) => req.headers.get(n));
   const ip = h ? String(req.headers.get(h)).split(',')[0].trim() : '';
   if (!ip) return false;
@@ -44,6 +39,14 @@ export default async function(req) {
     const sid = text(body.sid, 40);
     if (!/^[a-z0-9]{8,40}$/.test(sid)) return Response.json({ error: 'sid no válido' }, { status: 400 });
     if (tooMany(req, sid)) return Response.json({ ok: true, skipped: true }); // se ignora sin avisar
+    // Mismo sid: como mucho un ping cada 45 s (se mira en la base de datos, vale entre instancias).
+    try {
+      const prev = await base44.asServiceRole.entities.ListenStat.filter({ sid }, '-created_date', 1);
+      const last = (Array.isArray(prev) ? prev : prev?.items ?? [])[0];
+      if (last?.created_date && Date.now() - new Date(String(last.created_date) + (String(last.created_date).endsWith('Z') ? '' : 'Z')).getTime() < MIN_GAP_MS) {
+        return Response.json({ ok: true, skipped: true });
+      }
+    } catch (_) { /* si falla la comprobación, se cuenta el minuto como siempre */ }
 
     // Las escuchas de los administradores se marcan para no inflar las cifras.
     let own = false;
