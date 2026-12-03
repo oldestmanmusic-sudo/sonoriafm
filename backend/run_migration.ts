@@ -1,6 +1,7 @@
 import postgres from 'postgres';
 
-const databaseUrl = Deno.env.get('DATABASE_URL') || 'postgresql://sonoriafm:sonoriafm_dev_password@localhost:5432/sonoriafm';
+const databaseUrl = Deno.env.get('DATABASE_URL');
+if (!databaseUrl) throw new Error('Define DATABASE_URL');
 
 const sql = postgres(databaseUrl);
 

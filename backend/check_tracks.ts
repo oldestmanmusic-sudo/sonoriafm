@@ -1,6 +1,6 @@
 import postgres from 'postgres';
 
-const sql = postgres('postgresql://sonoriafm:sonoriafm_dev_password@localhost:5432/sonoriafm');
+const sql = postgres(Deno.env.get('DATABASE_URL') ?? (() => { throw new Error('Define DATABASE_URL'); })());
 
 const count = await sql`SELECT COUNT(*) FROM tracks`;
 console.log('Tracks in DB:', count);

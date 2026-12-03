@@ -60,7 +60,7 @@ jobs:
           postgresql version: ${{ env.POSTGRES_VERSION }}
           postgresql db: sonoriafm
           postgresql user: sonoriafm
-          postgresql password: sonoriafm_dev_password
+          postgresql password: ${{ secrets.CI_DB_PASSWORD }}
 
       - name: Cache Deno dependencies
         uses: actions/cache@v4
@@ -75,13 +75,13 @@ jobs:
       - name: Run migrations
         run: deno run --allow-all migrations/run.ts
         env:
-          DATABASE_URL: postgresql://sonoriafm:sonoriafm_dev_password@localhost:5432/sonoriafm
+          DATABASE_URL: postgresql://sonoriafm:${{ secrets.CI_DB_PASSWORD }}@localhost:5432/sonoriafm
 
       - name: Run tests
         run: deno test --allow-all tests/
         env:
-          DATABASE_URL: postgresql://sonoriafm:sonoriafm_dev_password@localhost:5432/sonoriafm
-          JWT_SECRET: test-secret-key-for-ci-testing-purposes-only
+          DATABASE_URL: postgresql://sonoriafm:${{ secrets.CI_DB_PASSWORD }}@localhost:5432/sonoriafm
+          JWT_SECRET: ${{ secrets.CI_JWT_SECRET }}
 
   build:
     name: Build Docker Image

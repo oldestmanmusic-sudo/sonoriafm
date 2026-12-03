@@ -6,7 +6,7 @@ services:
     container_name: sonoriafm-postgres
     environment:
       POSTGRES_USER: sonoriafm
-      POSTGRES_PASSWORD: sonoriafm_dev_password
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en un .env local}
       POSTGRES_DB: sonoriafm
     ports:
       - "5432:5432"
@@ -25,8 +25,8 @@ services:
       dockerfile: Dockerfile
     container_name: sonoriafm-backend
     environment:
-      DATABASE_URL: postgresql://sonoriafm:sonoriafm_dev_password@postgres:5432/sonoriafm
-      JWT_SECRET: dev-secret-change-in-production-min-32-chars
+      DATABASE_URL: postgresql://sonoriafm:${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en un .env local}@postgres:5432/sonoriafm
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en un .env local}
       NODE_ENV: development
       PORT: "8000"
     ports:
@@ -45,7 +45,7 @@ services:
     container_name: sonoriafm-pgadmin
     environment:
       PGADMIN_DEFAULT_EMAIL: admin@sonoriafm.local
-      PGADMIN_DEFAULT_PASSWORD: admin123
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:?Define PGADMIN_PASSWORD en un .env local}
       PGADMIN_CONFIG_SERVER_MODE: 'False'
     ports:
       - "5050:80"

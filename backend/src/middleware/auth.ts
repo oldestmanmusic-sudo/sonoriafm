@@ -4,7 +4,7 @@ import { users } from '../db/schema.ts';
 import { eq } from 'drizzle-orm';
 
 // JWT secret - should be in env
-const JWT_SECRET = Deno.env.get('JWT_SECRET') || 'dev-secret-change-in-production';
+const JWT_SECRET = Deno.env.get('JWT_SECRET') ?? (() => { throw new Error('Falta la variable JWT_SECRET'); })();
 const JWT_EXPIRY = '7d'; // 7 days
 
 export interface UserPayload {

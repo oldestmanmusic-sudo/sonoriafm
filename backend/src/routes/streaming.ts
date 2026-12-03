@@ -16,7 +16,7 @@ function getHLSConfig(): HLSConfig {
     icecastPort: parseInt(Deno.env.get('ICECAST_PORT') || '8000'),
     icecastMount: Deno.env.get('ICECAST_MOUNT') || 'sonoriafm',
     icecastUser: Deno.env.get('ICECAST_USER') || 'source',
-    icecastPassword: Deno.env.get('ICECAST_PASSWORD') || 'hackme',
+    icecastPassword: Deno.env.get('ICECAST_PASSWORD') ?? '',
     segmentDuration: parseInt(Deno.env.get('HLS_SEGMENT_DURATION') || '10'),
     playlistWindow: parseInt(Deno.env.get('HLS_PLAYLIST_WINDOW') || '12'),
     outputBitrates: (Deno.env.get('HLS_BITRATES') || '64,128,256').split(',').map(Number),
