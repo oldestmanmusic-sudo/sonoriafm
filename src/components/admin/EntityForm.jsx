@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { base44 } from '@/api/base44Client';
 import { Loader2 } from 'lucide-react';
 
 function toInputValue(field, value) {
@@ -33,6 +34,25 @@ export default function EntityForm({ fields, initialValues = {}, onSubmit, onCan
   const [error, setError] = useState('');
 
   const set = (name, value) => setValues((prev) => ({ ...prev, [name]: value }));
+  const [uploading, setUploading] = useState(false);
+
+  const uploadImage = async (name, file) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setError('El archivo debe ser una imagen.');
+      return;
+    }
+    setUploading(true);
+    setError('');
+    try {
+      const res = await base44.integrations.Core.UploadPublicFile({ file });
+      set(name, res.file_url);
+    } catch {
+      setError('No se pudo subir la imagen. Inténtalo de nuevo.');
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -60,8 +80,8 @@ export default function EntityForm({ fields, initialValues = {}, onSubmit, onCan
     setError('');
     try {
       await onSubmit(payload);
-    } catch {
-      setError('No se pudo guardar. Inténtalo de nuevo.');
+    } catch (err) {
+      setError(err?.message?.startsWith('Ya existe') ? err.message : 'No se pudo guardar. Inténtalo de nuevo.');
       setSaving(false);
     }
   };
@@ -76,7 +96,16 @@ export default function EntityForm({ fields, initialValues = {}, onSubmit, onCan
               {f.required && <span className="text-primary"> *</span>}
             </Label>
 
-            {f.type === 'textarea' ? (
+            {f.type === 'image' ? (
+              <div className="flex items-start gap-3">
+                {values[f.name] && <img src={values[f.name]} alt="" className="h-20 w-20 shrink-0 rounded-xl object-cover" />}
+                <div className="min-w-0 flex-1 space-y-2">
+                  <Input id={`field-${f.name}`} type="file" accept="image/*" onChange={(e) => uploadImage(f.name, e.target.files?.[0])} />
+                  <Input value={values[f.name]} onChange={(e) => set(f.name, e.target.value)} placeholder="o pega la URL de la imagen" />
+                  {uploading && <p className="text-xs text-muted-foreground">Subiendo imagen…</p>}
+                </div>
+              </div>
+            ) : f.type === 'textarea' ? (
               <Textarea
                 id={`field-${f.name}`}
                 rows={f.rows || 4}
@@ -116,7 +145,7 @@ export default function EntityForm({ fields, initialValues = {}, onSubmit, onCan
         <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>
           Cancelar
         </Button>
-        <Button type="submit" disabled={saving}>
+        <Button type="submit" disabled={saving || uploading}>
           {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           {saving ? 'Guardando…' : 'Guardar'}
         </Button>
