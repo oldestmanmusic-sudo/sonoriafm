@@ -1,0 +1,45 @@
+{
+  "name": "Recordatorio de envios a medias",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "recordatorio_envios_a_medias",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "recuerda": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "remindPendingSubmissions",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Recordar env\u00edos sin terminar",
+            "description": "Un \u00fanico correo a quien subi\u00f3 una canci\u00f3n pero no complet\u00f3 el registro"
+          }
+        }
+      }
+    ]
+  },
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "7 10 * * *",
+      "one_time_date": null,
+      "timezone": "Europe/Madrid",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "description": "Cada d\u00eda a las 10:07 (Madrid) env\u00eda un \u00fanico recordatorio a quien dej\u00f3 su env\u00edo a medias hace entre 1 y 14 d\u00edas (m\u00e1ximo 5 al d\u00eda)"
+}
