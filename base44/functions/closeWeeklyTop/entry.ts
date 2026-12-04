@@ -348,7 +348,7 @@ export default async function(req) {
     const tracks = toList(await db.Track.list('-likes', 1000));
     const ranked = tracks
       .map((t) => ({ ...t, likes: Number(t.likes) || 0 }))
-      .filter((t) => t.likes > 0)
+      .filter((t) => t.likes > 0 && t.status !== 'hidden')
       .sort((a, b) => b.likes - a.likes);
 
     // Ranking deportivo: las canciones empatadas comparten puesto y se salta el siguiente
