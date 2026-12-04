@@ -1,7 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 
 const SITE = 'https://sonoriafm.com';
-const FROM_EMAIL = 'Oldestmanmusic@gmail.com';
+const FROM_EMAIL = 'sonoriafm@gmail.com';
 const DAILY_CAP = 120; // límite de envíos por día natural (Madrid) para cuidar la cuenta de Gmail
 const TIME_BUDGET_MS = 40000;
 const toList = (r) => (Array.isArray(r) ? r : (r?.items ?? []));
