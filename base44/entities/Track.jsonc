@@ -15,7 +15,17 @@
       "type": "string"
     },
     "description": {
-      "type": "string"
+      "type": "string",
+      "description": "Presentaci\u00f3n / historia de la canci\u00f3n. Se respetan los saltos de l\u00ednea."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "published",
+        "hidden"
+      ],
+      "default": "published",
+      "description": "published = suena en la radio y se ve en la web; hidden = oculta."
     },
     "played_at": {
       "type": "string",
