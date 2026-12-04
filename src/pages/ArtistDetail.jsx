@@ -9,6 +9,7 @@ import { useArtistLike } from '@/lib/useArtistLike';
 import BackButton from '@/components/BackButton';
 import { useRadio } from '@/lib/radioContext';
 import { setShareMeta } from '@/lib/seoMeta';
+import { isVisibleTrack } from '@/lib/trackStatus';
 
 export default function ArtistDetail() {
   const { id } = useParams();
@@ -36,7 +37,7 @@ export default function ArtistDetail() {
         });
         try {
           const { items } = await base44.entities.Track.filter({ artist: a.name }, { sort: '-played_at', limit: 50 });
-          if (active) setTracks(items);
+          if (active) setTracks(items.filter(isVisibleTrack));
         } catch { /* ignore */ }
       } catch {
         if (active) setNotFound(true);
@@ -94,7 +95,7 @@ export default function ArtistDetail() {
           <p className="mt-2 text-muted-foreground">
             {[artist.genre, artist.country].filter(Boolean).join(' · ')}
           </p>
-          {artist.bio && <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">{artist.bio}</p>}
+          {artist.bio && <p className="mt-4 max-w-2xl whitespace-pre-line break-words text-sm leading-relaxed text-muted-foreground">{artist.bio}</p>}
           <div className="mt-5 flex flex-wrap gap-3">
             <Button onClick={like} aria-pressed={liked} className="rounded-full">
               {liking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Heart className={`h-4 w-4 ${liked ? 'fill-current' : ''}`} />}
@@ -107,6 +108,15 @@ export default function ArtistDetail() {
                 </Button>
               </a>
             )}
+            {[['Instagram', artist.instagram_url], ['YouTube', artist.youtube_url], ['TikTok', artist.tiktok_url], ['Spotify', artist.spotify_url]]
+              .filter(([, url]) => /^https?:\/\//i.test(url || ''))
+              .map(([label, url]) => (
+                <a key={label} href={url} target="_blank" rel="noopener noreferrer">
+                  <Button variant="outline" className="rounded-full">
+                    <ExternalLink className="h-4 w-4" /> {label}
+                  </Button>
+                </a>
+              ))}
             <Button onClick={share} variant="outline" className="rounded-full">
               <Share2 className="h-4 w-4" /> {copied ? 'Enlace copiado' : 'Compartir'}
             </Button>
