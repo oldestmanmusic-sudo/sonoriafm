@@ -82,7 +82,7 @@ export default function EnviarCancion() {
     if (!file) missing.push('archivo de audio');
     if (!coverFile) missing.push('carátula de la canción');
     if (!form.tool) missing.push('herramienta usada');
-    if (!form.description.trim()) missing.push('descripción de la canción');
+    if (!form.description.trim()) missing.push('presentación de la canción');
     if (!form.lyrics.trim()) missing.push('letra');
     if (missing.length) {
       setError(`Todos los campos son obligatorios. Falta: ${missing.join(', ')}.`);
@@ -324,10 +324,10 @@ export default function EnviarCancion() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="description">Descripción de la canción <Req /></Label>
+          <Label htmlFor="description">Presentación / historia de la canción <Req /></Label>
           <Textarea
             id="description"
-            rows={3}
+            rows={5}
             required
             value={form.description}
             onChange={(e) => set('description', e.target.value)}
