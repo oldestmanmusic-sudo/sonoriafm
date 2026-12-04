@@ -17,6 +17,7 @@ export const FORM_GENRES = [
   'Pop Rock',
   'Urbano/Reguetón',
   'Baladas',
+  'Bolero',
   'Electrónica',
   'Otros',
 ];
