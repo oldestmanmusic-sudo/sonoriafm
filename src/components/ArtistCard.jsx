@@ -22,7 +22,7 @@ export default function ArtistCard({ artist }) {
           {artist.country && <p className="text-xs text-muted-foreground">{artist.country}</p>}
         </div>
       </div>
-      {artist.bio && <p className="p-4 text-sm text-muted-foreground line-clamp-3">{artist.bio}</p>}
+      {artist.bio && <p className="p-4 text-sm text-muted-foreground whitespace-pre-line line-clamp-3">{artist.bio}</p>}
     </Link>
       <button
         type="button"
