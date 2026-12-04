@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useRadio, detectZone } from '@/lib/radioContext';
 import { DEFAULT_COVER } from '@/lib/brand';
+import { isVisibleTrack } from '@/lib/trackStatus';
 import { Image } from '@/components/ui/image';
 import { Loader2, History, Play, Pause } from 'lucide-react';
 
@@ -38,8 +39,8 @@ export default function TrackHistory({ genre = 'Todo SONORIA FM' }) {
     const load = async () => {
       try {
         if (isChannel) {
-          const { items } = await base44.entities.Track.filter({ genre }, { sort: '-created_date', limit: 12 });
-          if (active) setTracks(items);
+          const { items } = await base44.entities.Track.filter({ genre }, { sort: '-created_date', limit: 50 });
+          if (active) setTracks(items.filter(isVisibleTrack).slice(0, 12));
           return;
         }
         const aired = await loadAired();
