@@ -38,6 +38,7 @@ const AdminArticles = lazy(() => import('@/pages/admin/AdminArticles'));
 const AdminArtists = lazy(() => import('@/pages/admin/AdminArtists'));
 const AdminPrograms = lazy(() => import('@/pages/admin/AdminPrograms'));
 const AdminTracks = lazy(() => import('@/pages/admin/AdminTracks'));
+const AdminSongs = lazy(() => import('@/pages/admin/AdminSongs'));
 const AdminMessages = lazy(() => import('@/pages/admin/AdminMessages'));
 const AdminSuggestions = lazy(() => import('@/pages/admin/AdminSuggestions'));
 const AdminSubmissions = lazy(() => import('@/pages/admin/AdminSubmissions'));
@@ -130,6 +131,7 @@ const AuthenticatedApp = () => {
           <Route path="articulos" element={<AdminArticles />} />
           <Route path="artistas" element={<AdminArtists />} />
           <Route path="programacion" element={<AdminPrograms />} />
+          <Route path="canciones" element={<AdminSongs />} />
           <Route path="historial" element={<AdminTracks />} />
           <Route path="envios" element={<AdminSubmissions />} />
           <Route path="mensajes" element={<AdminMessages />} />
