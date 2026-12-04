@@ -18,11 +18,13 @@ import {
   AudioLines,
   Headphones,
   AtSign,
+  Music,
 } from 'lucide-react';
 
 const NAV = [
   { to: '/admin', label: 'Resumen', Icon: LayoutDashboard, end: true },
   { to: '/admin/oyentes', label: 'Oyentes', Icon: Headphones },
+  { to: '/admin/canciones', label: 'Canciones', Icon: Music },
   { to: '/admin/articulos', label: 'Artículos', Icon: Newspaper },
   { to: '/admin/artistas', label: 'Artistas', Icon: Users },
   { to: '/admin/programacion', label: 'Programación', Icon: CalendarClock },
