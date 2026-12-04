@@ -130,7 +130,7 @@ function buildEmail(item, hasAccount, songs) {
       `<h2 style="color:#8b33ff">Hola.</h2>` +
       `<p>Vimos que rellenaste el envío de ${song} en SONORIA FM, pero se quedó a falta del último paso y todavía no nos ha llegado para escucharla.</p>` +
       `<p>${step} Tu canción está guardada y nos llegará automáticamente, sin volver a rellenar nada.</p>` +
-      `<p style="text-align:center"><a href="${SITE}/${path}?returnTo=/envia-tu-cancion" style="display:inline-block;padding:12px 26px;background:#ff4d8d;border-radius:999px;color:#ffffff;font-weight:bold;text-decoration:none">Completar mi envío</a></p>` +
+      `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:22px auto"><tr><td bgcolor="#ff4d8d" style="background:#ff4d8d;border-radius:999px;text-align:center"><a href="${SITE}/${path}?returnTo=/envia-tu-cancion" style="display:inline-block;padding:14px 30px;color:#ffffff;font-size:16px;font-weight:bold;text-decoration:none">Completar mi envío</a></td></tr></table>` +
       `<p>Si no te llega el código, mira en la carpeta de spam o respóndenos y lo vemos.</p>` +
       songCards(songs) +
       appButton() +
