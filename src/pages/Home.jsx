@@ -28,14 +28,15 @@ export default function Home() {
   const load = useCallback(async () => {
     try {
       const [trackRes, topRes, artistRes] = await Promise.all([
-        base44.entities.Track.filter({}, { sort: '-played_at', limit: 1 }),
-        base44.entities.Track.filter({}, { sort: '-likes', limit: 10 }),
+        base44.entities.Track.filter({}, { sort: '-played_at', limit: 30 }),
+        base44.entities.Track.filter({}, { sort: '-likes', limit: 40 }),
         base44.entities.Artist.filter({ name: { $ne: 'SONORIA' } }, { sort: '-likes', limit: 4 }),
       ]);
       if (!activeRef.current) return;
-      if (trackRes.items.length) setNowPlaying(trackRes.items[0]);
+      const latest = trackRes.items.find((t) => t.status !== 'hidden');
+      if (latest) setNowPlaying(latest);
       setArtists(artistRes.items);
-      setTopTen(topRes.items);
+      setTopTen(topRes.items.filter((t) => t.status !== 'hidden').slice(0, 10));
     } catch {
       if (activeRef.current) {
         setArtists([]);
