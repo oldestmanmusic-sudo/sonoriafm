@@ -77,7 +77,8 @@ export default function Layout() {
       try {
         // El reproductor emite TODO el catálogo de la web (barajado aleatorio,
         // sin repetir artista), no solo las últimas canciones.
-        const { items } = await base44.entities.Track.filter({}, { sort: '-played_at', limit: 500 });
+        const res = await base44.entities.Track.filter({}, { sort: '-played_at', limit: 500 });
+        const items = res.items.filter((t) => t.status !== 'hidden');
         if (!active) return;
         // Solo se sustituye la lista si cambió el catálogo (canciones, género, idioma,
         // duración o audio). Los votos no cuentan: si cambiaran el Top en mitad de una
