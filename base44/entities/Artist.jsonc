@@ -20,6 +20,18 @@
     "social_url": {
       "type": "string"
     },
+    "instagram_url": {
+      "type": "string"
+    },
+    "youtube_url": {
+      "type": "string"
+    },
+    "tiktok_url": {
+      "type": "string"
+    },
+    "spotify_url": {
+      "type": "string"
+    },
     "likes": {
       "type": "number",
       "default": 0
