@@ -379,7 +379,7 @@ async function processZone(req, zone) {
         try { await db.Track.delete(t.id); } catch { /* se reintenta en el próximo ciclo */ }
       }
     }
-    const list = all.filter((t) => t && t.audio_url && t.genre !== 'Cuña' && !BLOCKED_TRACK_IDS.has(String(t.id)));
+    const list = all.filter((t) => t && t.audio_url && t.genre !== 'Cuña' && t.status !== 'hidden' && !BLOCKED_TRACK_IDS.has(String(t.id)));
     if (!list.length) return Response.json({ ok: false, reason: 'sin canciones' });
     const byId = new Map(list.map((t) => [String(t.id), t]));
     const lists = slotLists(list);
