@@ -53,6 +53,10 @@
     },
     "terms_accepted_at": {
       "type": "string"
+    },
+    "reminder_sent_at": {
+      "type": "string",
+      "description": "Fecha en que se envi\u00f3 el recordatorio para completar el env\u00edo (solo se env\u00eda uno)"
     }
   },
   "required": [
