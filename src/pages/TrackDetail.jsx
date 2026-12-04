@@ -10,6 +10,7 @@ import BackButton from '@/components/BackButton';
 import { useRadio } from '@/lib/radioContext';
 import { useTrackLike } from '@/lib/useTrackLike';
 import { setShareMeta } from '@/lib/seoMeta';
+import { isVisibleTrack } from '@/lib/trackStatus';
 
 export default function TrackDetail() {
   const { id } = useParams();
@@ -28,6 +29,12 @@ export default function TrackDetail() {
         const t = await base44.entities.Track.get(id);
         if (!active) return;
         if (!t) { setNotFound(true); return; }
+        if (!isVisibleTrack(t)) {
+          // Las canciones ocultas solo las puede abrir el administrador.
+          const me = await base44.auth.me().catch(() => null);
+          if (!active) return;
+          if (me?.role !== 'admin') { setNotFound(true); return; }
+        }
         setTrack(t);
         // SEO: título y descripción propios de cada canción
         document.title = `«${t.title}» de ${t.artist} · SONORIA FM`;
@@ -125,7 +132,10 @@ export default function TrackDetail() {
           </p>
 
           {track.description && (
-            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">{track.description}</p>
+            <div className="mt-5 max-w-2xl">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-accent">La historia de la canción</h2>
+              <p className="mt-2 whitespace-pre-line break-words text-sm leading-relaxed text-muted-foreground">{track.description}</p>
+            </div>
           )}
 
           {meta.length > 0 && (
