@@ -31,6 +31,7 @@ export default function SubirCancion() {
   const [language, setLanguage] = useState('');
   const [tool, setTool] = useState('');
   const [lyrics, setLyrics] = useState('');
+  const [story, setStory] = useState('');
   const [coverFile, setCoverFile] = useState(null);
   const [audioFile, setAudioFile] = useState(null);
   const [accepted, setAccepted] = useState(false);
@@ -72,6 +73,7 @@ export default function SubirCancion() {
     setLanguage('');
     setTool('');
     setLyrics('');
+    setStory('');
     setCoverFile(null);
     setAudioFile(null);
     setAccepted(false);
@@ -155,7 +157,7 @@ export default function SubirCancion() {
         artist_image_url: profile.artist_image_url || '',
         artist_bio: profile.artist_bio || '',
         tool,
-        description: '',
+        description: story.trim(),
         lyrics: lyrics.trim(),
         confirmed: true,
         terms_accepted: true,
@@ -274,6 +276,17 @@ export default function SubirCancion() {
               {SUBMISSION_TOOLS.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
             </SelectContent>
           </Select>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="story">Presentación / historia de la canción</Label>
+          <Textarea
+            id="story"
+            rows={5}
+            value={story}
+            onChange={(e) => setStory(e.target.value)}
+            placeholder="De qué va, cómo nació… Aparecerá en su página y se respetan los párrafos."
+          />
         </div>
 
         <div className="space-y-2">
