@@ -50,6 +50,8 @@ export default function EntityManager({
   canEdit = true,
   canDelete = true,
   defaults = {},
+  limit = 100,
+  onUpdate,
 }) {
   const [items, setItems] = useState(null);
   const [search, setSearch] = useState('');
@@ -62,13 +64,13 @@ export default function EntityManager({
     async (term = '') => {
       const query = term && searchField ? { [searchField]: { $regex: term, $options: 'i' } } : {};
       try {
-        const { items: rows } = await base44.entities[entity].filter(query, { sort, limit: 100 });
+        const { items: rows } = await base44.entities[entity].filter(query, { sort, limit });
         setItems(rows);
       } catch {
         setItems([]);
       }
     },
-    [entity, searchField, sort]
+    [entity, searchField, sort, limit]
   );
 
   useEffect(() => { load(''); }, [load]);
@@ -78,7 +80,8 @@ export default function EntityManager({
 
   const handleSave = async (values) => {
     if (editing) {
-      await base44.entities[entity].update(editing.id, values);
+      if (onUpdate) await onUpdate(editing, values);
+      else await base44.entities[entity].update(editing.id, values);
     } else {
       await base44.entities[entity].create(values);
     }
