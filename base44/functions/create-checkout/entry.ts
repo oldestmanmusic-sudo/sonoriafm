@@ -104,7 +104,7 @@ Deno.serve(async (req: Request) => {
       jingle: { name: "Jingle para tu negocio (+ emisión en la radio)", price: "49.00" },
       revision_expres: { name: "Revisión exprés de tu canción (24 h)", price: "4.99" },
       informe_escuchas: { name: "Informe de escuchas de tu canción", price: "9.99" },
-      villancico_inscripcion: { name: "Inscripción concurso Villancico IA 2026", price: "3.00" },
+      // El concurso de villancicos es gratis (una inscripción de pago con premio podría contar como juego).
     };
     if (Object.hasOwn(SERVICES, productId)) {
       const s = SERVICES[productId];
