@@ -40,6 +40,14 @@
       "type": "string",
       "description": "T\u00edtulo de la canci\u00f3n a promocionar en un servicio."
     },
+    "details": {
+      "type": "string",
+      "description": "Lo que pide el cliente en un servicio a medida (para qui\u00e9n, historia, hora de emisi\u00f3n, negocio...)."
+    },
+    "contactPhone": {
+      "type": "string",
+      "description": "Tel\u00e9fono o WhatsApp de contacto del comprador (opcional)."
+    },
     "quantity": {
       "type": "number",
       "default": 1
