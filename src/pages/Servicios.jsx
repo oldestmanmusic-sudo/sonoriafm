@@ -69,9 +69,10 @@ const GROUPS = [
     id: 'villancico_inscripcion',
     icon: TreePine,
     title: 'Concurso "Villancico IA 2026"',
-    price: '3 €',
-    desc: 'Envíanos tu villancico hecho con IA: suena en la radio, votan los oyentes y el ganador es Artista destacado de la semana.',
-    hint: 'Tu nombre artístico, el título del villancico y el enlace a la canción.'
+    price: 'Gratis',
+    free: true,
+    desc: 'Envíanos tu villancico hecho con IA: suena en la radio, votan los oyentes y el ganador es Artista destacado de la semana. Participar es gratis.',
+    hint: ''
   }]
 
 }];
@@ -146,10 +147,16 @@ export default function Servicios() {
                   </span>
                   <h3 className="mt-4 font-heading text-lg font-bold leading-snug">{p.title}</h3>
                   <p className="mt-2 flex-1 text-sm text-muted-foreground">{p.desc}</p>
-                  <p className="mt-4 font-heading text-2xl font-extrabold">{p.price}<span className="ml-1 text-xs font-normal text-muted-foreground">IVA incluido</span></p>
-                  <Button onClick={() => pick(p)} variant={active ? 'default' : 'outline'} className="mt-5 w-full rounded-full">
-                    {active ? 'Seleccionado' : 'Lo quiero'}
-                  </Button>
+                  <p className="mt-4 font-heading text-2xl font-extrabold">{p.price}{!p.free && <span className="ml-1 text-xs font-normal text-muted-foreground">IVA incluido</span>}</p>
+                  {p.free ?
+                <Button asChild className="mt-5 w-full rounded-full">
+                      <a href="/envia-tu-cancion">Enviar mi villancico</a>
+                    </Button> :
+
+                <Button onClick={() => pick(p)} variant={active ? 'default' : 'outline'} className="mt-5 w-full rounded-full">
+                      {active ? 'Seleccionado' : 'Lo quiero'}
+                    </Button>
+                }
                 </div>);
 
           })}
