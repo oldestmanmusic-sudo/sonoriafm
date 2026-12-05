@@ -26,6 +26,7 @@ const PAGE_TITLES = [
   ['/contacto', 'Contacto'],
   ['/sugerencias', 'Sugerencias'],
   ['/promociona-tu-musica', 'Promociona tu música'],
+  ['/regala-una-cancion', 'Regala una canción'],
   ['/subir-cancion', 'Subir canción'],
   ['/envia-tu-cancion', 'Envía tu canción'],
   ['/donar', 'Donar'],
@@ -48,6 +49,7 @@ const PAGE_DESCRIPTIONS = {
   '/noticias': 'Noticias de SONORIA FM: novedades de la radio, artistas, TOP semanal y actualidad de la música creada con inteligencia artificial.',
   '/sobre-nosotros': 'Qué es SONORIA FM, la radio online de música creada con inteligencia artificial, abierta a artistas independientes.',
   '/envia-tu-cancion': '¿Haces música con IA? Envía gratis tu canción a SONORIA FM. Si la aprobamos, suena en la radio y los oyentes pueden votarla.',
+  '/regala-una-cancion': 'Regala una canción personalizada que suene en la radio, himnos para hogueras, peñas y clubes, y jingles para negocios. Canciones a medida de SONORIA FM.',
   '/donar': 'Apoya SONORIA FM con una donación y ayuda a que la radio independiente de música creada con IA siga emitiendo las 24 horas.',
 };
 
