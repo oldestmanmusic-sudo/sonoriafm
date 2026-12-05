@@ -304,6 +304,44 @@ async function handleOrderApproved(db: any, eventData: any): Promise<Response> {
       console.error("payments-webhook: promo emails failed", e);
     }
   }
+  // Servicios a medida: confirmación al cliente y aviso con todos los datos del pedido.
+  if (["cancion_regalo", "cancion_regalo_radio", "himno", "jingle", "revision_expres", "informe_escuchas", "villancico_inscripcion"].includes(purchase.productId)) {
+    const who = escHtml(purchase.artistName || "");
+    const detailsHtml = escHtml(purchase.details || "").replace(/\n/g, "<br>");
+    try {
+      if (buyerEmail || purchase.buyerEmail) {
+        await sendGmail(db, {
+          to: buyerEmail || purchase.buyerEmail,
+          subject: "¡Pedido recibido! SONORIA FM",
+          html:
+            `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#14141f;line-height:1.6">` +
+            `<h2 style="color:#8b33ff">¡Gracias${who ? ", " + who : ""}!</h2>` +
+            `<p>Hemos recibido tu pago por <strong>${escHtml(purchase.productName || "tu pedido")}</strong>.</p>` +
+            `<p>Esto es lo que nos has contado:</p><blockquote style="border-left:3px solid #8b33ff;margin:0;padding:6px 14px;color:#444">${detailsHtml}</blockquote>` +
+            `<p>Nos ponemos con ello y te escribimos en menos de 48 horas. Si quieres añadir algo, responde a este correo o escríbenos por WhatsApp al 629 175 497.</p>` +
+            `<p>Un abrazo,<br><strong>Víctor, SONORIA FM</strong></p>` +
+            appButton() +
+            `</div>`,
+        });
+      }
+      await sendGmail(db, {
+        to: "Oldestmanmusic@gmail.com",
+        subject: `💶 Nuevo pedido: ${purchase.productName || "servicio"} (${purchase.amount || ""} €)`,
+        html:
+          `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#14141f;line-height:1.6">` +
+          `<h2 style="color:#8b33ff">Nuevo pedido pagado</h2>` +
+          `<p><strong>Servicio:</strong> ${escHtml(purchase.productName || "")}<br>` +
+          `<strong>Importe:</strong> ${escHtml(purchase.amount || "")} €<br>` +
+          `<strong>Cliente:</strong> ${who}<br>` +
+          `<strong>Email:</strong> ${escHtml(buyerEmail || purchase.buyerEmail || "sin email")}<br>` +
+          `<strong>Teléfono:</strong> ${escHtml(purchase.contactPhone || "no indicado")}</p>` +
+          `<p><strong>Lo que pide:</strong></p><blockquote style="border-left:3px solid #8b33ff;margin:0;padding:6px 14px">${detailsHtml}</blockquote>` +
+          `</div>`,
+      });
+    } catch (e) {
+      console.error("payments-webhook: service emails failed", e);
+    }
+  }
   // ===== END APP-SPECIFIC =====
 
   // Mark paid LAST, so "paid" always implies the grant above completed. The idempotency
