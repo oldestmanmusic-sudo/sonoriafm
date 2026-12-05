@@ -70,7 +70,7 @@ const GROUPS = [
     icon: TreePine,
     title: 'Concurso "Villancico IA 2026"',
     price: '3 €',
-    desc: 'Envíanos tu villancico hecho con IA: suena en la radio, votan los oyentes y el ganador es Artista destacado de la semana en la portada de SONORIA FM. El premio es promoción en la radio, no dinero.',
+    desc: 'Envíanos tu villancico hecho con IA: suena en la radio, votan los oyentes y el ganador es Artista destacado de la semana en la portada de SONORIA FM. Inscripción hasta el 18 de diciembre. El premio es promoción en la radio, no dinero.',
     hint: 'Tu nombre artístico, el título del villancico y el enlace a la canción.'
   }]
 
@@ -195,6 +195,19 @@ export default function Servicios() {
         }
         </div>
       }
+
+      <div className="mx-auto mt-12 max-w-2xl rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">
+        <p className="font-heading text-base font-bold text-foreground">Plazos de entrega</p>
+        <p className="mt-1">Canciones de regalo y jingles: en 3 días desde el pago. Himnos: en 7 días. Revisión exprés: en 24 horas.</p>
+        <p className="mt-4 font-heading text-base font-bold text-foreground">Bases del concurso «Villancico IA 2026»</p>
+        <ul className="mt-1 list-disc space-y-1 pl-5">
+          <li>Inscripción: 3 €, hasta el 18 de diciembre de 2026. El villancico debe estar creado total o parcialmente con IA, bajo tu dirección creativa, y con derechos para emitirlo.</li>
+          <li>Del 19 al 24 de diciembre los villancicos suenan en SONORIA FM y los oyentes votan en la web (un voto por persona y canción).</li>
+          <li>Gana el villancico con más votos. El ganador se anuncia el 25 de diciembre.</li>
+          <li>Premio: Artista destacado de la semana en la portada de SONORIA FM (semana del 28 de diciembre) y noticia en la web. No hay premio en dinero.</li>
+          <li>SONORIA FM puede excluir canciones que no cumplan las condiciones o votos fraudulentos.</li>
+        </ul>
+      </div>
 
       <p className="mt-12 text-center text-sm text-muted-foreground">
         ¿Dudas o algo distinto? Escríbenos a <a className="text-primary" href="mailto:sonoriafm@gmail.com">sonoriafm@gmail.com</a> o por WhatsApp al <a className="text-primary" href="https://wa.me/34629175497">629 175 497</a>.
