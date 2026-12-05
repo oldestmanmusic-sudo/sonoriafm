@@ -109,12 +109,14 @@ const AuthenticatedApp = () => {
         <Route path="/sobre-nosotros" element={<SobreNosotros />} />
         {/* Descarga de la app: pública, es la página que se comparte. */}
         <Route path="/app" element={<DescargaApp />} />
+        {/* Promociona: pública, para que nadie tenga que registrarse antes de ver precios y pagar
+            (la pasarela pide el email al comprador si no ha iniciado sesión). */}
+        <Route path="/promociona-tu-musica" element={<Promociona />} />
 
         {/* Votar no exige cuenta. Enviar canciones y el resto exigen iniciar sesión o registrarse. */}
         <Route element={<ProtectedRoute unauthenticatedElement={<RedirectToLogin />} />}>
           <Route path="/contacto" element={<Contacto />} />
           <Route path="/sugerencias" element={<Sugerencias />} />
-          <Route path="/promociona-tu-musica" element={<Promociona />} />
           <Route path="/cuenta" element={<Cuenta />} />
         </Route>
       </Route>
