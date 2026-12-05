@@ -51,6 +51,7 @@ const Donar = lazy(() => import('@/pages/Donar'));
 const Baja = lazy(() => import('@/pages/Baja'));
 const ThankYou = lazy(() => import('@/pages/ThankYou'));
 const Promociona = lazy(() => import('@/pages/Promociona'));
+const Servicios = lazy(() => import('@/pages/Servicios'));
 const Legal = lazy(() => import('@/pages/Legal'));
 const Privacidad = lazy(() => import('@/pages/Privacidad'));
 const Cookies = lazy(() => import('@/pages/Cookies'));
@@ -112,6 +113,8 @@ const AuthenticatedApp = () => {
         {/* Promociona: pública, para que nadie tenga que registrarse antes de ver precios y pagar
             (la pasarela pide el email al comprador si no ha iniciado sesión). */}
         <Route path="/promociona-tu-musica" element={<Promociona />} />
+        {/* Canciones a medida (regalos, himnos, jingles, servicios a artistas): pública. */}
+        <Route path="/regala-una-cancion" element={<Servicios />} />
 
         {/* Votar no exige cuenta. Enviar canciones y el resto exigen iniciar sesión o registrarse. */}
         <Route element={<ProtectedRoute unauthenticatedElement={<RedirectToLogin />} />}>
