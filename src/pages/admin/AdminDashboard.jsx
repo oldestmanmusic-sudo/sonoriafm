@@ -34,10 +34,11 @@ export default function AdminDashboard() {
 
   // Campaña de Navidad: correo personalizado con la oferta de artista destacado.
   const [xmas, setXmas] = useState({ busy: false, list: null, msg: '', error: '' });
+  const [fn, setFn] = useState('sendRegalaCampaign');
   const xmasPreview = async () => {
     setXmas((s) => ({ ...s, busy: true, msg: '', error: '' }));
     try {
-      const res = await base44.functions.invoke('sendNavidadOferta', { dry_run: true });
+      const res = await base44.functions.invoke(fn, { dry_run: true });
       setXmas((s) => ({ ...s, busy: false, list: res.data.recipients || [] }));
     } catch (e) {
       setXmas((s) => ({ ...s, busy: false, error: e?.response?.data?.error || 'No se pudo cargar la lista.' }));
@@ -46,20 +47,20 @@ export default function AdminDashboard() {
   const xmasTest = async () => {
     setXmas((s) => ({ ...s, busy: true, msg: '', error: '' }));
     try {
-      await base44.functions.invoke('sendNavidadOferta', { test_to: user?.email, test_name: user?.full_name?.split(' ')[0] });
+      await base44.functions.invoke(fn, { test_to: user?.email, test_name: user?.full_name?.split(' ')[0] });
       setXmas((s) => ({ ...s, busy: false, msg: `Prueba enviada a ${user?.email}.` }));
     } catch (e) {
       setXmas((s) => ({ ...s, busy: false, error: e?.response?.data?.error || 'No se pudo enviar la prueba.' }));
     }
   };
   const xmasSendAll = async () => {
-    if (!window.confirm('¿Enviar la oferta de Navidad a todos los usuarios? Cada uno recibe su correo personalizado.')) return;
+    if (!window.confirm('¿Enviar esta campaña a todos? Cada uno recibe su correo personalizado.')) return;
     setXmas((s) => ({ ...s, busy: true, msg: 'Enviando…', error: '' }));
     const sent = [];
     const failed = [];
     try {
       for (let round = 0; round < 6; round++) {
-        const res = await base44.functions.invoke('sendNavidadOferta', { skip: sent });
+        const res = await base44.functions.invoke(fn, { skip: sent });
         const d = res.data || {};
         sent.push(...(d.sentTo || []));
         const pending = (d.failed || []).filter((f) => f.endsWith('sin tiempo'));
@@ -129,8 +130,13 @@ export default function AdminDashboard() {
       </div>
 
       <div className="mt-6 rounded-2xl border border-primary/50 bg-card p-5">
-        <p className="font-heading text-lg font-bold">🎄 Campaña de Navidad: artista destacado a 9,99 €</p>
-        <p className="text-sm text-muted-foreground">Correo personalizado con el nombre de cada artista o usuario. Primero envíate una prueba; después, envíalo a todos.</p>
+        <p className="font-heading text-lg font-bold">🎄 Campañas de Navidad</p>
+        <p className="text-sm text-muted-foreground">Correo personalizado con el nombre de cada uno. Elige la campaña, envíate una prueba y después envíala a todos.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {[['sendRegalaCampaign', '🎁 Regala una canción (todos los servicios)'], ['sendNavidadOferta', '⭐ Artista destacado a 9,99 €']].map(([id, label]) =>
+          <button key={id} type="button" disabled={xmas.busy} onClick={() => {setFn(id);setXmas({ busy: false, list: null, msg: '', error: '' });}} className={`rounded-full px-4 py-2 text-sm font-semibold ${fn === id ? 'bg-primary text-primary-foreground' : 'border border-border'}`}>{label}</button>
+          )}
+        </div>
         <div className="mt-4 flex flex-wrap gap-2">
           <button type="button" onClick={xmasPreview} disabled={xmas.busy} className="rounded-full border border-border px-4 py-2 text-sm font-semibold disabled:opacity-50">Ver destinatarios</button>
           <button type="button" onClick={xmasTest} disabled={xmas.busy} className="rounded-full border border-border px-4 py-2 text-sm font-semibold disabled:opacity-50">Enviarme una prueba</button>
