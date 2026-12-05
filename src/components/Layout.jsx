@@ -10,6 +10,7 @@ import CookieNotice from '@/components/CookieNotice';
 import { openCookieSettings } from '@/lib/cookieConsent';
 import ClaimPendingSubmission from '@/components/ClaimPendingSubmission';
 import PreguntaOpinion from '@/components/PreguntaOpinion';
+import Navidad from '@/components/Navidad';
 import { RadioProvider } from '@/lib/radioContext';
 import { base44 } from '@/api/base44Client';
 import { setShareMeta } from '@/lib/seoMeta';
@@ -98,6 +99,7 @@ export default function Layout() {
   return (
     <RadioProvider playlist={playlist}>
       <div className="min-h-screen flex flex-col">
+        <Navidad />
         <SiteNav />
         <ClaimPendingSubmission />
       <CookieNotice />
