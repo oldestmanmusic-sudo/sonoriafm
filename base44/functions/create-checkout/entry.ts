@@ -93,7 +93,31 @@ Deno.serve(async (req: Request) => {
     let subscriptionInfo: Record<string, unknown> | null = null;
     let artistName: string | null = null;
     let songTitle: string | null = null;
-    if (productId === "donation") {
+    let details: string | null = null;
+    let contactPhone: string | null = null;
+    // SERVICIOS A MEDIDA (canciones de regalo, himnos, jingles, revisión, informe, concurso).
+    // Precio fijo aquí; el cliente manda solo el id y sus datos.
+    const SERVICES: Record<string, { name: string; price: string }> = {
+      cancion_regalo: { name: "Canción personalizada de regalo", price: "19.99" },
+      cancion_regalo_radio: { name: "Canción personalizada + emisión en la radio con dedicatoria", price: "29.99" },
+      himno: { name: "Himno para hoguera, peña o club", price: "60.00" },
+      jingle: { name: "Jingle para tu negocio (+ emisión en la radio)", price: "49.00" },
+      revision_expres: { name: "Revisión exprés de tu canción (24 h)", price: "4.99" },
+      informe_escuchas: { name: "Informe de escuchas de tu canción", price: "9.99" },
+      villancico_inscripcion: { name: "Inscripción concurso Villancico IA 2026", price: "3.00" },
+    };
+    if (Object.hasOwn(SERVICES, productId)) {
+      const s = SERVICES[productId];
+      artistName = cleanText(body.buyerName, 100);
+      details = typeof body.details === "string" ? body.details.trim().slice(0, 3000) : null;
+      contactPhone = cleanText(body.phone, 30);
+      if (!artistName || !details) {
+        return new Response(JSON.stringify({ error: "Indica tu nombre y cuéntanos qué quieres" }), { status: 400 });
+      }
+      price = s.price;
+      currency = "EUR";
+      productName = s.name;
+    } else if (productId === "donation") {
       const amount = Number(body.amount);
       if (!Number.isFinite(amount) || amount < 0.5 || amount > 10000) {
         return new Response(JSON.stringify({ error: "Importe de donación no válido" }), { status: 400 });
@@ -209,6 +233,8 @@ Deno.serve(async (req: Request) => {
       currency,
       artistName,
       songTitle,
+      details,
+      contactPhone,
     });
 
     return new Response(JSON.stringify({ redirectUrl }), {
