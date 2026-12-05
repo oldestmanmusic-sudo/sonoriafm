@@ -117,7 +117,9 @@ Deno.serve(async (req: Request) => {
       }
       currency = "EUR";
       if (productId === "destacado_semana") {
-        price = "15.00";
+        // Oferta de lanzamiento: 9,99 € hasta el 24-12-2026 a las 23:59 (Madrid). Después, 15 €.
+        const OFERTA_HASTA = Date.parse("2026-12-24T23:59:59+01:00");
+        price = Date.now() <= OFERTA_HASTA ? "9.99" : "15.00";
         productName = "Artista destacado de la semana";
       } else if (productId === "resena_entrevista") {
         price = "20.00";
@@ -178,7 +180,8 @@ Deno.serve(async (req: Request) => {
 
     const { checkoutSession } = await wixRes.json();
     const checkoutSessionId: string = checkoutSession?.id;
-    const redirectUrl: string = checkoutSession?.redirectUrl;
+    // Página de pago en español (Wix la genera en inglés por defecto).
+    const redirectUrl: string = (checkoutSession?.redirectUrl || "").replace(/([?&])lang=[a-z]{2}/, "$1lang=es");
 
     if (!checkoutSessionId || !redirectUrl) {
       console.error("create-checkout: missing checkoutSession id/redirectUrl", checkoutSession);
