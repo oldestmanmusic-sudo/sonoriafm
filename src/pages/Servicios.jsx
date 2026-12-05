@@ -131,6 +131,16 @@ export default function Servicios() {
         </p>
       </div>
 
+      <div className="mx-auto mt-8 w-full max-w-[320px] overflow-hidden rounded-2xl border border-border bg-black shadow-lg" style={{ aspectRatio: '9 / 16' }}>
+        <iframe
+          src="https://www.youtube-nocookie.com/embed/3iSwSp4-Hck?rel=0&modestbranding=1&playsinline=1"
+          title="Regala una canción que suene en la radio · SONORIA FM"
+          className="h-full w-full"
+          loading="lazy"
+          allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+          allowFullScreen />
+      </div>
+
       {GROUPS.map((g) =>
       <div key={g.title} className="mt-12">
           <h2 className="font-heading text-2xl font-bold">{g.title}</h2>
