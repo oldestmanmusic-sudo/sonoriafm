@@ -13,6 +13,7 @@ const mainLinks = [
   { to: '/artistas', label: 'Artistas' },
   { to: '/programacion', label: 'Programación' },
   { to: '/noticias', label: 'Noticias' },
+  { to: '/regala-una-cancion', label: '🎁 Regala una canción' },
 ];
 const moreLinks = [
   { to: '/app', label: 'Descarga la app' },
