@@ -129,15 +129,17 @@ function buildHtml(name) {
   );
 }
 
-// Envío de la campaña "Regala una canción". Protegido con la clave CAMPAIGN_KEY (cabecera x-campaign-key).
-// { test_to } envía una muestra. { skip: [correos] } evita repetir.
+// Admin: envío de la campaña "Regala una canción" (un correo personalizado a cada destinatario).
+// { dry_run } devuelve la lista. { test_to } envía una muestra. { skip: [correos] } evita repetir.
 export default async function (req) {
   try {
-    const key = Deno.env.get('CAMPAIGN_KEY');
-    if (!key || req.headers.get('x-campaign-key') !== key) return Response.json({ error: 'Forbidden' }, { status: 403 });
     const base44 = createClientFromRequest(req);
+    const user = await base44.auth.me();
+    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    if (user.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
     const svc = base44.asServiceRole;
     const body = await req.json().catch(() => ({}));
+    if (body.dry_run) return Response.json({ recipients: RECIPIENTS.map(([email, name]) => ({ email, name })) });
     const subject = '🎄 Esta Navidad, regala una canción que suene en la radio';
     if (body.test_to) {
       await sendGmail(svc, { to: String(body.test_to), subject, html: buildHtml(body.test_name || 'Víctor') });
