@@ -146,6 +146,8 @@ const SPOTS = [
   { id: 'cuna-anuncio', title: 'Anuncio de SONORIA FM', url: MEDIA + '46901995f_anuncio-sonoria-fm.mp3', duration: '0:37' },
   { id: 'cuna-votar', title: 'Vota tu canción favorita', url: MEDIA + '4b6294f07_cuna-votar.mp3', duration: '0:09' },
   { id: 'cuna-compartir', title: 'Comparte SONORIA FM', url: MEDIA + 'fcdf9b4d6_cuna-compartir.mp3', duration: '0:09' },
+  // Campaña de Navidad "Regala una canción": se deja de emitir sola después de Reyes.
+  { id: 'cuna-regala', title: 'Regala una canción', url: MEDIA + 'e3630baa67afcf2cb86a3bba73b548db_cuna_regala.mp3', duration: '0:37', until: '2027-01-06T23:59:59+01:00' },
 ];
 // Horas punta (hora de Madrid, en segundos desde las 0:00): mañana, mediodía y tarde-noche.
 const PEAK_WINDOWS = [
@@ -156,9 +158,9 @@ const PEAK_WINDOWS = [
 
 function maybeSpot(last, lastSpot) {
   if (!last || (last.kind && last.kind !== 'song')) return null;
-  const spots = SPOTS.filter((s) => s.url);
-  if (!spots.length) return null;
   const start = last.ends_at;
+  const spots = SPOTS.filter((s) => s.url && (!s.until || start <= Date.parse(s.until)));
+  if (!spots.length) return null;
   const { secondsOfDay, slotKey } = slotAt(start);
   if (slotKey !== last.slot_key) return null; // nunca en un cambio de franja
   if (!PEAK_WINDOWS.some(([a, b]) => secondsOfDay >= a && secondsOfDay < b)) return null;
