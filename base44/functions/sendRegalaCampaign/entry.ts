@@ -119,8 +119,8 @@ function buildHtml(name) {
     `<p style="margin-top:0">Una canción de 30 segundos con el nombre de tu negocio, pegadiza y hecha para ti. <strong>Te enviamos el archivo para que lo uses donde quieras</strong> (Instagram, TikTok, en tu local…) <strong>y además lo emitimos en SONORIA FM.</strong> <strong>49 €.</strong></p>` +
     `<h3 style="color:#c8102e;margin-bottom:4px">🎤 Para artistas</h3>` +
     `<ul style="margin-top:0">${li('<strong>Revisión exprés:</strong> tu canción revisada en menos de 24 horas, con nuestra opinión sobre lo que funciona y lo que puedes mejorar. <strong>4,99 €.</strong>')}${li('<strong>Informe de escuchas:</strong> cuántas veces ha sonado tu canción, cuánta gente la ha escuchado, cuánto tiempo y cuántos votos ha recibido. <strong>9,99 €.</strong>')}</ul>` +
-    `<h3 style="color:#c8102e;margin-bottom:4px">🎄 Concurso "Villancico IA 2026" (¡gratis!)</h3>` +
-    `<p style="margin-top:0">¿Te atreves a crear el mejor villancico hecho con IA? Envíanos el tuyo: lo emitiremos en la radio, los oyentes votarán y <strong>el ganador será Artista destacado de la semana</strong> en la portada de SONORIA FM y protagonista de nuestras noticias. <strong>Participar es gratis.</strong></p>` +
+    `<h3 style="color:#c8102e;margin-bottom:4px">🎄 Concurso "Villancico IA 2026"</h3>` +
+    `<p style="margin-top:0">¿Te atreves a crear el mejor villancico hecho con IA? Envíanos el tuyo: lo emitiremos en la radio, los oyentes votarán y <strong>el ganador será Artista destacado de la semana</strong> en la portada de SONORIA FM y protagonista de nuestras noticias. Inscripción: <strong>3 €</strong>.</p>` +
     `<p style="margin:26px 0;text-align:center"><a href="https://sonoriafm.com/regala-una-cancion" style="background:#c8102e;color:#fff;padding:14px 28px;border-radius:24px;text-decoration:none;font-weight:bold">Ver todo y pedir mi canción</a></p>` +
     `<p><strong>¿Prefieres hablarlo?</strong> Escríbenos a <a href="mailto:sonoriafm@gmail.com" style="color:#8b33ff">sonoriafm@gmail.com</a> o por WhatsApp al <strong>629 175 497</strong> contándonos qué quieres, y te respondemos enseguida.</p>` +
     appButton() +
