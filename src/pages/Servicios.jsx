@@ -69,10 +69,9 @@ const GROUPS = [
     id: 'villancico_inscripcion',
     icon: TreePine,
     title: 'Concurso "Villancico IA 2026"',
-    price: 'Gratis',
-    free: true,
-    desc: 'Envíanos tu villancico hecho con IA: suena en la radio, votan los oyentes y el ganador es Artista destacado de la semana. Participar es gratis.',
-    hint: ''
+    price: '3 €',
+    desc: 'Envíanos tu villancico hecho con IA: suena en la radio, votan los oyentes y el ganador es Artista destacado de la semana en la portada de SONORIA FM. El premio es promoción en la radio, no dinero.',
+    hint: 'Tu nombre artístico, el título del villancico y el enlace a la canción.'
   }]
 
 }];
