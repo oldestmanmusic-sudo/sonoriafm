@@ -62,13 +62,19 @@ export default function Navidad() {
         ))}
       </div>
 
-      {/* Cinta festiva */}
-      <Link
-        to="/promociona-tu-musica"
-        className="block bg-gradient-to-r from-[#7a0f1f] via-[#c8102e] to-[#0f5a2e] px-4 py-2 text-center text-sm font-semibold text-white"
-      >
-        🎄 ¡Felices fiestas desde SONORIA FM! ❄️ <span className="underline underline-offset-2">Artista destacado a 9,99 € hasta el 24 de diciembre</span> 🎁
-      </Link>
+      {/* Cinta festiva: con la oferta hasta el 24; después, felicitación de Año Nuevo y Reyes. */}
+      {Date.now() <= Date.parse('2026-12-24T23:59:59+01:00') ? (
+        <Link
+          to="/promociona-tu-musica"
+          className="block bg-gradient-to-r from-[#7a0f1f] via-[#c8102e] to-[#0f5a2e] px-4 py-2 text-center text-sm font-semibold text-white"
+        >
+          🎄 ¡Felices fiestas desde SONORIA FM! ❄️ <span className="underline underline-offset-2">Artista destacado a 9,99 € hasta el 24 de diciembre</span> 🎁
+        </Link>
+      ) : (
+        <div className="bg-gradient-to-r from-[#7a0f1f] via-[#c8102e] to-[#0f5a2e] px-4 py-2 text-center text-sm font-semibold text-white">
+          🎄 ¡Feliz Navidad y próspero Año Nuevo desde SONORIA FM! ✨ 👑 Felices Reyes 🎁
+        </div>
+      )}
     </>
   );
 }
