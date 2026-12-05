@@ -82,7 +82,7 @@ export default function Promociona() {
 
       {OFERTA_ACTIVA &&
       <div className="mx-auto mt-8 max-w-2xl rounded-2xl border border-primary/50 bg-primary/10 p-5 text-center">
-          <p className="font-heading text-lg font-bold">YouTube ya no paga por suscripciones a la música 100 % IA. Tidal la prohibe desde el 9 de diciembre.</p>
+          <p className="font-heading text-lg font-bold">YouTube ya no paga por suscripciones a la música 100 % IA. Tidal la prohíbe desde el 9 de diciembre.</p>
           <p className="mt-2 text-sm text-muted-foreground">En SONORIA FM tu música con IA sí tiene sitio. <strong className="text-foreground">Artista destacado de la semana: 9,99 € en vez de 15 €</strong>, solo hasta el 24 de diciembre. Un artista por semana.</p>
         </div>
       }
