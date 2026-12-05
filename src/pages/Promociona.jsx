@@ -5,13 +5,16 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2, Star, PenLine, Repeat, Sparkles, ShieldCheck } from 'lucide-react';
 
+const OFERTA_ACTIVA = Date.now() <= Date.parse('2026-12-24T23:59:59+01:00');
+
 const PRODUCTS = [
 {
   id: 'destacado_semana',
   icon: Star,
   title: 'Artista destacado de la semana',
-  price: '15 €',
-  period: "pago \xFAnico - IVA incluido",
+  price: OFERTA_ACTIVA ? '9,99 €' : '15 €',
+  oldPrice: OFERTA_ACTIVA ? '15 €' : null,
+  period: OFERTA_ACTIVA ? 'oferta hasta el 24 de diciembre - IVA incluido' : "pago \xFAnico - IVA incluido",
   desc: "Tu nombre y tu m\xFAsica en un hueco protagonista de la portada durante siete d\xEDas. Plazas limitadas: un artista por semana."
 },
 {
@@ -77,6 +80,13 @@ export default function Promociona() {
         </p>
       </div>
 
+      {OFERTA_ACTIVA &&
+      <div className="mx-auto mt-8 max-w-2xl rounded-2xl border border-primary/50 bg-primary/10 p-5 text-center">
+          <p className="font-heading text-lg font-bold">YouTube ya no paga por suscripciones a la música 100 % IA. Tidal la prohibe desde el 9 de diciembre.</p>
+          <p className="mt-2 text-sm text-muted-foreground">En SONORIA FM tu música con IA sí tiene sitio. <strong className="text-foreground">Artista destacado de la semana: 9,99 € en vez de 15 €</strong>, solo hasta el 24 de diciembre. Un artista por semana.</p>
+        </div>
+      }
+
       <div className="mx-auto mt-10 max-w-md rounded-2xl border border-border bg-card p-5">
         <p className="text-sm font-semibold">Sobre quién es la promoción</p>
         <div className="mt-4 grid gap-4">
@@ -115,6 +125,7 @@ export default function Promociona() {
               <h2 className="mt-4 font-heading text-lg font-bold leading-snug">{p.title}</h2>
               <p className="mt-2 flex-1 text-sm text-muted-foreground">{p.desc}</p>
               <p className="mt-4">
+                {p.oldPrice && <span className="mr-2 text-base text-muted-foreground line-through">{p.oldPrice}</span>}
                 <span className="font-heading text-2xl font-extrabold">{p.price}</span>
                 <span className="ml-1 text-xs text-muted-foreground">{p.period}</span>
               </p>
