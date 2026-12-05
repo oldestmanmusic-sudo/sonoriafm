@@ -26,7 +26,7 @@ export default function Navidad() {
       <style>{`
         @keyframes sonoria-snow { 0% { transform: translate3d(0,-10vh,0); } 100% { transform: translate3d(var(--drift),110vh,0); } }
         @keyframes sonoria-blink { 0%,100% { opacity: 1; filter: brightness(1.3); } 50% { opacity: .35; filter: brightness(.7); } }
-        .sonoria-flake { position: absolute; top: 0; border-radius: 999px; background: #fff; box-shadow: 0 0 6px rgba(255,255,255,.8); animation: sonoria-snow linear infinite; }
+        .sonoria-flake { position: absolute; top: 0; border-radius: 999px; background: #d6ebff; box-shadow: 0 0 4px rgba(70,130,200,.7); animation: sonoria-snow linear infinite; }
         .sonoria-bulb { width: 9px; height: 13px; border-radius: 50% 50% 45% 45%; animation: sonoria-blink 1.6s ease-in-out infinite; }
         @media (prefers-reduced-motion: reduce) { .sonoria-flake, .sonoria-bulb { animation: none !important; } .sonoria-flake { display: none; } }
       `}</style>
