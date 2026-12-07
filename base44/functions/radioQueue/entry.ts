@@ -138,6 +138,14 @@ const BLOCKED_TRACK_IDS = new Set(['6addbec396cb6a05e3141c27']);
 
 const normGenre = (g) => (g || '').toString().trim().toLowerCase();
 
+// ESTILOS DE NOCHE: rock, hard rock, metal, punk, grunge… (el pop rock NO cuenta: sigue en su franja de
+// mañana) y las canciones en otros idiomas solo suenan en las franjas de noche (Todo SONORIA, 20-02 h).
+const isHeavy = (t) => {
+  const g = normGenre(t && t.genre);
+  return /rock|metal|punk|grunge|hardcore/.test(g) && !g.includes('pop');
+};
+const isNightOnly = (t) => isHeavy(t) || normGenre(t && t.language) === 'otros idiomas';
+
 // CUÑAS Y ANUNCIO de SONORIA FM. No se emiten entre todas las canciones: solo en horas punta,
 // con un mínimo de separación entre una y otra y rotando entre las disponibles.
 // Una cuña sin url todavía no se emite.
@@ -194,10 +202,11 @@ function maybeSpot(last, lastSpot) {
 }
 
 function slotLists(list) {
-  const electronic = list.filter((t) => ELECTRONIC_GENRES.has(normGenre(t.genre)));
-  const latino = list.filter((t) => LATINO_GENRES.has(normGenre(t.genre)));
-  const poprock = list.filter((t) => POPROCK_GENRES.has(normGenre(t.genre)));
-  const baladas = list.filter((t) => BALADAS_GENRES.has(normGenre(t.genre)));
+  const dayOnly = list.filter((t) => !isNightOnly(t));
+  const electronic = dayOnly.filter((t) => ELECTRONIC_GENRES.has(normGenre(t.genre)));
+  const latino = dayOnly.filter((t) => LATINO_GENRES.has(normGenre(t.genre)));
+  const poprock = dayOnly.filter((t) => POPROCK_GENRES.has(normGenre(t.genre)));
+  const baladas = dayOnly.filter((t) => BALADAS_GENRES.has(normGenre(t.genre)));
   const idiomas = list.filter((t) => normGenre(t.language) === 'otros idiomas');
   // Las canciones en otros idiomas suenan solo en su franja: no entran en el Top Sonoria
   // (salvo que no exista ninguna otra canción).
@@ -220,8 +229,12 @@ function slotLists(list) {
   });
   const weighted = (arr) =>
     arr.flatMap((t) => Array.from({ length: plays.get(t.id) || 1 }, (_, c) => (c ? { ...t, _copy: c } : t)));
-  const electronicL = electronic.length ? electronic : list;
-  const latinoL = latino.length ? latino : list;
+  const electronicL = electronic.length ? electronic : dayOnly.length ? dayOnly : list;
+  const latinoL = latino.length ? latino : dayOnly.length ? dayOnly : list;
+  // Top Sonoria (10-16 h): sin rock duro (solo suena de noche). El TOP sigue dando más reproducciones
+  // a las votadas, también de noche.
+  const dayTop = top.filter((t) => !isHeavy(t));
+  const dayRest = rest.filter((t) => !isHeavy(t));
   return {
     electronic: weighted(electronicL),
     latino: weighted(latinoL),
@@ -230,8 +243,8 @@ function slotLists(list) {
     idiomas: weighted(idiomas),
     // Todo SONORIA (22-24 h): todo el catálogo, incluidas las canciones en otros idiomas (inglés).
     todo: weighted(list),
-    top: weighted(top),
-    rest,
+    top: weighted(dayTop.length ? dayTop : top),
+    rest: dayTop.length ? dayRest : rest,
   };
 }
 
@@ -407,11 +420,14 @@ async function processZone(req, zone) {
         // Autocorrección: lo futuro cuya franja ya no coincide con la parrilla actual se regenera.
         const sa = e.starts_at > now ? slotAt(e.starts_at) : null;
         const isSong = !e.kind || e.kind === 'song';
+        const entryTrack = isSong ? byId.get(String(e.track_id)) : null;
         const wrongLang = isSong && sa && sa.slot.kind === 'top' && normGenre(e.language) === 'otros idiomas';
+        // Rock duro / metal / otros idiomas: solo de noche. Si ya hay cola futura de día con ellos, se regenera.
+        const wrongNight = !!(entryTrack && sa && sa.slot.kind !== 'todo' && isNightOnly(entryTrack) && lists.todo.length > 0);
         const removed = isSong && sa && (BLOCKED_TRACK_IDS.has(String(e.track_id)) || !byId.has(String(e.track_id)));
         // Franja 22-24 h pasa a ser "Todo SONORIA": lo futuro generado con la regla anterior (solo otros idiomas) se regenera.
         const oldTodo = sa && sa.slot.kind === 'todo' && String(e.created_date || '') < TODO_RULE_FROM;
-        if (sa && (e.slot_key !== sa.slotKey || wrongLang || removed || oldTodo)) {
+        if (sa && (e.slot_key !== sa.slotKey || wrongLang || wrongNight || removed || oldTodo)) {
           purgeRest = true;
           await db.RadioQueue.delete(e.id);
           entries.splice(entries.indexOf(e), 1);
