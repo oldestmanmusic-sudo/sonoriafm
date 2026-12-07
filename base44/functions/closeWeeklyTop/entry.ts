@@ -421,6 +421,16 @@ export default async function(req) {
         reset += 1;
       }
     }
+    // 4) Premios: justo después de poner a cero los contadores y ANTES de borrar los votos individuales
+    // (ese borrado es lento y, si la función se corta por tiempo, los premios no se repartían).
+    let awards;
+    try {
+      awards = await giveAwards(base44.asServiceRole, entries, tracks, weekDate);
+    } catch (err) {
+      console.error('premios:', err?.message);
+      awards = { error: err.message };
+    }
+
     let removed = 0;
     for (;;) {
       const batch = toList(await db.TrackLike.list('-created_date', 500));
@@ -429,15 +439,6 @@ export default async function(req) {
         await db.TrackLike.delete(l.id);
         removed += 1;
       }
-    }
-
-    // 4) Premios: al final, para que un fallo aquí no afecte al cierre.
-    let awards;
-    try {
-      awards = await giveAwards(base44.asServiceRole, entries, tracks, weekDate);
-    } catch (err) {
-      console.error('premios:', err?.message);
-      awards = { error: err.message };
     }
 
     return Response.json({ week_date: weekDate, saved: entries.length, sheet, tracks_reset: reset, likes_removed: removed, awards });
