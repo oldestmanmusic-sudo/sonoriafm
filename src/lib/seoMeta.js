@@ -12,6 +12,48 @@ function setTag(attr, key, value) {
   el.setAttribute('content', value);
 }
 
+export const SITE_URL = 'https://sonoriafm.com';
+
+// Datos estructurados (schema.org) de cada página. Se escriben en un <script type="application/ld+json">
+// con un id propio para poder sustituirlos al cambiar de página.
+export function setJsonLd(id, data) {
+  try {
+    let el = document.head.querySelector(`script[data-ld="${id}"]`);
+    if (!data) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement('script');
+      el.type = 'application/ld+json';
+      el.setAttribute('data-ld', id);
+      document.head.appendChild(el);
+    }
+    el.textContent = JSON.stringify(data);
+  } catch {
+    /* sin DOM */
+  }
+}
+
+export function breadcrumbLd(items) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map(([name, path], i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name,
+      item: SITE_URL + path,
+    })),
+  };
+}
+
+// "3:45" -> "PT3M45S" (formato ISO 8601 que pide schema.org).
+export function isoDuration(d) {
+  if (!d || typeof d !== 'string') return undefined;
+  const p = d.split(':').map((x) => parseInt(x, 10));
+  if (p.some((x) => Number.isNaN(x))) return undefined;
+  const s = p.reduce((a, x) => a * 60 + x, 0);
+  return s > 0 ? `PT${Math.floor(s / 60)}M${s % 60}S` : undefined;
+}
+
 export function setShareMeta({ title, description, image }) {
   try {
     const url = window.location.href.split('#')[0];
