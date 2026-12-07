@@ -8,7 +8,7 @@ import { Loader2, ExternalLink, Play, Pause, Share2, Heart } from 'lucide-react'
 import { useArtistLike } from '@/lib/useArtistLike';
 import BackButton from '@/components/BackButton';
 import { useRadio } from '@/lib/radioContext';
-import { setShareMeta } from '@/lib/seoMeta';
+import { setShareMeta, setJsonLd, breadcrumbLd, SITE_URL } from '@/lib/seoMeta';
 import { isVisibleTrack } from '@/lib/trackStatus';
 
 export default function ArtistDetail() {
@@ -43,8 +43,33 @@ export default function ArtistDetail() {
         if (active) setNotFound(true);
       }
     })();
-    return () => { active = false; };
+    return () => { active = false; setJsonLd('ld-page', null); };
   }, [id]);
+
+  // Datos estructurados: artista (MusicGroup) con sus canciones + migas de pan.
+  useEffect(() => {
+    if (!artist) return;
+    const sameAs = [artist.instagram_url, artist.youtube_url, artist.tiktok_url, artist.spotify_url, artist.social_url]
+      .filter((u) => typeof u === 'string' && /^https:\/\//.test(u));
+    setJsonLd('ld-page', [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'MusicGroup',
+        name: artist.name,
+        url: `${SITE_URL}/artistas/${artist.id}`,
+        genre: artist.genre || undefined,
+        description: artist.bio ? String(artist.bio).slice(0, 300) : undefined,
+        image: artist.image_url && /^https:\/\//.test(artist.image_url) ? artist.image_url : undefined,
+        sameAs: sameAs.length ? sameAs : undefined,
+        track: tracks.slice(0, 25).map((t) => ({
+          '@type': 'MusicRecording',
+          name: t.title,
+          url: `${SITE_URL}/cancion/${t.id}`,
+        })),
+      },
+      breadcrumbLd([['Inicio', '/'], ['Artistas', '/artistas'], [artist.name, `/artistas/${artist.id}`]]),
+    ]);
+  }, [artist, tracks]);
 
   const share = async () => {
     const url = window.location.href;
