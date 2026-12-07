@@ -98,6 +98,20 @@ export default function SobreNosotros() {
           Escríbenos <ArrowRight className="h-4 w-4" />
         </Link>
       </section>
+
+      <section className="mx-auto max-w-4xl px-4 pb-12 text-center" id="contacto-publico">
+        <h2 className="font-heading text-2xl font-bold">Contacto</h2>
+        <p className="mx-auto mt-2 max-w-xl text-muted-foreground">
+          SONORIA FM es un proyecto independiente de Víctor Amorós, desde España. Para artistas, colaboraciones, prensa o cualquier duda, escríbenos a{' '}
+          <a href="mailto:sonoriafm@gmail.com" className="font-semibold text-primary underline">sonoriafm@gmail.com</a>.
+        </p>
+        <p className="mt-3 text-sm text-muted-foreground">
+          También nos encuentras en{' '}
+          <a href="https://www.instagram.com/sonoria.fm" target="_blank" rel="noopener noreferrer" className="underline">Instagram</a>,{' '}
+          <a href="https://www.youtube.com/@sonoriafm" target="_blank" rel="noopener noreferrer" className="underline">YouTube</a> y{' '}
+          <a href="https://www.tiktok.com/@sonoria.fm" target="_blank" rel="noopener noreferrer" className="underline">TikTok</a>.
+        </p>
+      </section>
     </div>
   );
 }
