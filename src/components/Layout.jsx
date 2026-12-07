@@ -13,7 +13,7 @@ import PreguntaOpinion from '@/components/PreguntaOpinion';
 import Navidad from '@/components/Navidad';
 import { RadioProvider } from '@/lib/radioContext';
 import { base44 } from '@/api/base44Client';
-import { setShareMeta } from '@/lib/seoMeta';
+import { setShareMeta, setJsonLd, breadcrumbLd } from '@/lib/seoMeta';
 
 // Título de la pestaña según la página (mejora la pestaña del navegador y las búsquedas).
 const PAGE_TITLES = [
@@ -64,6 +64,9 @@ export default function Layout() {
     const title = hit ? `${hit[1]} · ${SITE_TITLE}` : `${SITE_TITLE} · Radio online de música creada con IA`;
     document.title = title;
     setShareMeta({ title, description: PAGE_DESCRIPTIONS[location.pathname] || HOME_DESCRIPTION });
+    // Migas de pan de las páginas fijas (las fichas de canción, artista y noticia ponen las suyas).
+    const isDetail = /^\/(cancion|artistas|noticias)\/[^/]+/.test(location.pathname);
+    setJsonLd('ld-crumb', hit && !isDetail ? breadcrumbLd([['Inicio', '/'], [hit[1], hit[0]]]) : null);
   }, [location.pathname]);
 
   // Transición de pantalla: empuje desde la derecha, regreso desde la izquierda.
