@@ -6,7 +6,7 @@ import { formatDate } from '@/components/news/ArticleCard';
 import ArticleBody from '@/components/news/ArticleBody';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, CalendarDays, Loader2, Share2, User } from 'lucide-react';
-import { setShareMeta } from '@/lib/seoMeta';
+import { setShareMeta, setJsonLd, breadcrumbLd, SITE_URL } from '@/lib/seoMeta';
 
 // Enlace para compartir: muestra el título y la foto de la noticia y lleva a ella.
 const shareUrl = (id) => `https://sonoriafm.com/functions/compartirNoticia?id=${id}`;
@@ -47,6 +47,29 @@ export default function ArticleDetail() {
               description: data.excerpt || '',
               image: data.cover_url,
             });
+            // Datos estructurados: noticia (NewsArticle) + migas de pan.
+            setJsonLd('ld-page', [
+              {
+                '@context': 'https://schema.org',
+                '@type': 'NewsArticle',
+                headline: String(data.title).slice(0, 110),
+                description: data.excerpt || undefined,
+                image: data.cover_url && /^https:\/\//.test(data.cover_url) ? [data.cover_url] : undefined,
+                datePublished: data.published_date || data.created_date || undefined,
+                dateModified: data.updated_date || data.published_date || undefined,
+                inLanguage: 'es',
+                articleSection: data.category || undefined,
+                mainEntityOfPage: `${SITE_URL}/noticias/${data.id}`,
+                author: { '@type': 'Organization', name: data.author || 'Redacción SONORIA FM', url: SITE_URL },
+                publisher: {
+                  '@type': 'Organization',
+                  name: 'SONORIA FM',
+                  url: SITE_URL,
+                  logo: { '@type': 'ImageObject', url: `${SITE_URL}/icons/sonoria-192.png` },
+                },
+              },
+              breadcrumbLd([['Inicio', '/'], ['Noticias', '/noticias'], [data.title, `/noticias/${data.id}`]]),
+            ]);
           }
         }
       } catch {
@@ -55,7 +78,7 @@ export default function ArticleDetail() {
         if (active) setLoading(false);
       }
     })();
-    return () => { active = false; };
+    return () => { active = false; setJsonLd('ld-page', null); };
   }, [id]);
 
   if (loading) {
