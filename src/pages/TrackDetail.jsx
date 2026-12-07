@@ -9,7 +9,7 @@ import { shareOrDownloadCard } from '@/lib/shareCard';
 import BackButton from '@/components/BackButton';
 import { useRadio } from '@/lib/radioContext';
 import { useTrackLike } from '@/lib/useTrackLike';
-import { setShareMeta } from '@/lib/seoMeta';
+import { setShareMeta, setJsonLd, breadcrumbLd, isoDuration, SITE_URL } from '@/lib/seoMeta';
 import { isVisibleTrack } from '@/lib/trackStatus';
 
 export default function TrackDetail() {
@@ -43,6 +43,23 @@ export default function TrackDetail() {
           description: `Escucha «${t.title}» de ${t.artist} en SONORIA FM, la radio online 24 horas de música creada con IA. Vótala y súbela al TOP 10.`,
           image: t.cover_url,
         });
+        // Datos estructurados: canción (MusicRecording) + migas de pan. Sin letras.
+        setJsonLd('ld-page', [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'MusicRecording',
+            name: t.title,
+            url: `${SITE_URL}/cancion/${t.id}`,
+            byArtist: { '@type': 'MusicGroup', name: t.artist },
+            genre: t.genre || undefined,
+            inLanguage: t.language === 'Español' ? 'es' : undefined,
+            duration: isoDuration(t.duration),
+            image: t.cover_url && /^https:\/\//.test(t.cover_url) ? t.cover_url : undefined,
+            datePublished: t.year ? String(t.year) : undefined,
+            isPartOf: { '@type': 'RadioStation', name: 'SONORIA FM', url: SITE_URL },
+          },
+          breadcrumbLd([['Inicio', '/'], ['Artistas', '/artistas'], [t.title, `/cancion/${t.id}`]]),
+        ]);
         try {
           const { items } = await base44.entities.Artist.filter({ name: t.artist }, { limit: 1 });
           if (active && items.length) setArtist(items[0]);
@@ -51,7 +68,7 @@ export default function TrackDetail() {
         if (active) setNotFound(true);
       }
     })();
-    return () => { active = false; };
+    return () => { active = false; setJsonLd('ld-page', null); };
   }, [id]);
 
   const [cardBusy, setCardBusy] = useState(false);
