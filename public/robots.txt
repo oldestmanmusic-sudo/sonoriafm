@@ -8,5 +8,8 @@ Disallow: /register
 Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /ThankYou
+Disallow: /tarjeta/
+Disallow: /diploma/
+Disallow: /app-login
 
 Sitemap: https://sonoriafm.com/sitemap.xml
