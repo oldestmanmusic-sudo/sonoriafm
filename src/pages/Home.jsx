@@ -9,6 +9,7 @@ import TopTen from '@/components/TopTen';
 import ArtistCard from '@/components/ArtistCard';
 import LoveTypeBanner from '@/components/LoveTypeBanner';
 import AppBanner from '@/components/AppBanner';
+import AcademyBanner from '@/components/AcademyBanner';
 import NewsTicker from '@/components/NewsTicker';
 import { ArrowRight, Loader2 } from 'lucide-react';
 import { setJsonLd } from '@/lib/seoMeta';
@@ -83,6 +84,7 @@ export default function Home() {
       <NewsTicker />
       <NowPlaying track={nowPlaying} sideLeft={<TopTen tracks={topTen} />} />
 
+      <AcademyBanner />
       <AppBanner />
 
       <section className="mx-auto max-w-md px-4 pb-8 lg:hidden">
