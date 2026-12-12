@@ -39,6 +39,7 @@ export default function SubirCancion() {
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
   const [formKey, setFormKey] = useState(0);
+  const [noFile, setNoFile] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -79,6 +80,7 @@ export default function SubirCancion() {
     setAccepted(false);
     setError('');
     setSent(false);
+    setNoFile(false);
     setFormKey((k) => k + 1); // vacía los selectores de archivo
   };
 
@@ -133,18 +135,22 @@ export default function SubirCancion() {
         }
         const { items: mine } = await base44.entities.Submission.filter(
           { created_by_id: user.id },
-          { limit: 500, fields: ['song_title', 'status'] }
+          { limit: 500, fields: ['song_title', 'status', 'audio_link'] }
         );
-        if (mine.some((s) => s.status !== 'rejected' && normalizeTrackTitle(s.song_title) === wanted)) {
+        if (mine.some((s) => s.status !== 'rejected' && s.audio_link && normalizeTrackTitle(s.song_title) === wanted)) {
           setError('Ya nos enviaste una canción con ese título.');
           return;
         }
       } catch { /* si la comprobación falla, seguimos con el envío normal */ }
 
-      // Audio y portada van a almacenamiento público: la radio y la web
-      // necesitan una URL permanente para emitirlos cuando se apruebe.
-      const audioRes = await base44.integrations.Core.UploadPublicFile({ file: audioFile });
-      const coverRes = await base44.integrations.Core.UploadPublicFile({ file: coverFile });
+      // Audio y portada van a almacenamiento público. Si falla (p. ej. sin
+      // créditos), el envío se guarda igualmente, sin archivo y sin emitirse.
+      const tryUpload = async (f) => {
+        try { return (await base44.integrations.Core.UploadPublicFile({ file: f }))?.file_url || ''; } catch { return ''; }
+      };
+      const audioUrl = await tryUpload(audioFile);
+      const coverUrl = await tryUpload(coverFile);
+      setNoFile(!audioUrl || !coverUrl);
 
       await base44.entities.Submission.create({
         artist_name: profile.artist_name,
@@ -152,8 +158,8 @@ export default function SubirCancion() {
         song_title: title.trim(),
         ...resolveGenre(genre, genreOther),
         language,
-        audio_link: audioRes.file_url,
-        cover_url: coverRes.file_url,
+        audio_link: audioUrl,
+        cover_url: coverUrl,
         artist_image_url: profile.artist_image_url || '',
         artist_bio: profile.artist_bio || '',
         tool,
@@ -218,6 +224,12 @@ export default function SubirCancion() {
           Tu canción está pendiente de aprobación. En cuanto el equipo de SONORIA FM la revise y la apruebe, empezará a sonar en la radio.
           Te avisaremos por email.
         </p>
+        {noFile && (
+          <p className="mt-4 rounded-2xl border border-primary/40 bg-primary/10 p-4 text-sm">
+            Hemos guardado los datos, pero ahora mismo no podemos recibir archivos. La canción <strong>no entrará en emisión</strong> hasta
+            que los tengamos. Guarda tu audio y tu portada: puedes enviarlos a sonoriafm@gmail.com indicando el título, o esperar a que te escribamos.
+          </p>
+        )}
         <Button className="mt-8 rounded-full" onClick={reset}>
           <Upload className="h-4 w-4" /> Subir otra canción
         </Button>

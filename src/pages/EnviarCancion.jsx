@@ -18,6 +18,19 @@ import { Mail, Loader2, Send, CheckCircle2 } from 'lucide-react';
 
 const Req = () => <span className="text-primary">*</span>;
 const PENDING_KEY = 'sonoria_pending_submission';
+// Si el almacenamiento falla (p. ej. sin créditos), el envío se guarda sin archivo.
+const NO_FILE_KEY = 'sonoria_pending_nofile';
+const readNoFile = () => { try { return localStorage.getItem(NO_FILE_KEY) === '1'; } catch { return false; } };
+const saveNoFile = (v) => { try { if (v) localStorage.setItem(NO_FILE_KEY, '1'); else localStorage.removeItem(NO_FILE_KEY); } catch { /* sin almacenamiento */ } };
+const tryUpload = async (f) => {
+  try { return (await base44.integrations.Core.UploadPublicFile({ file: f }))?.file_url || ''; } catch { return ''; }
+};
+const NoFileNotice = () => (
+  <p className="mt-4 rounded-2xl border border-primary/40 bg-primary/10 p-4 text-sm">
+    Hemos guardado los datos, pero ahora mismo no podemos recibir archivos. La canción <strong>no entrará en emisión</strong> hasta
+    que los tengamos. Guarda tu audio e imágenes: puedes enviarlos a sonoriafm@gmail.com indicando el título, o esperar a que te escribamos.
+  </p>
+);
 // Token del navegador: enlaza el envío anónimo con la cuenta que se cree después.
 const readToken = () => { try { return localStorage.getItem(PENDING_KEY) || ''; } catch { return ''; } };
 const saveToken = (v) => { try { localStorage.setItem(PENDING_KEY, v); } catch { /* sin almacenamiento */ } };
@@ -59,6 +72,7 @@ export default function EnviarCancion() {
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
   const [needsAuth, setNeedsAuth] = useState(false);
+  const [noFile, setNoFile] = useState(readNoFile);
   const { options: genreOptions } = useGenreOptions();
 
   const set = (name, value) => setForm((prev) => ({ ...prev, [name]: value }));
@@ -98,6 +112,10 @@ export default function EnviarCancion() {
       setError('El archivo de audio debe ser MP3 o WAV.');
       return;
     }
+    if (file.size > 25 * 1024 * 1024) {
+      setError('La canción supera el máximo de 25 MB.');
+      return;
+    }
     if (!artistImageFile.type.startsWith('image/') || !coverFile.type.startsWith('image/')) {
       setError('La imagen del artista y la carátula deben ser archivos de imagen.');
       return;
@@ -131,9 +149,12 @@ export default function EnviarCancion() {
     try {
       // El audio, la carátula y la imagen del artista se suben a almacenamiento
       // público: la radio y las fichas de la web necesitan una URL permanente.
-      const audioRes = await base44.integrations.Core.UploadPublicFile({ file });
-      const coverRes = await base44.integrations.Core.UploadPublicFile({ file: coverFile });
-      const imageRes = await base44.integrations.Core.UploadPublicFile({ file: artistImageFile });
+      const audioUrl = await tryUpload(file);
+      const coverUrl = await tryUpload(coverFile);
+      const imageUrl = await tryUpload(artistImageFile);
+      const missingFile = !audioUrl || !coverUrl || !imageUrl;
+      saveNoFile(missingFile);
+      setNoFile(missingFile);
 
       const payload = {
         artist_name: form.artist_name.trim(),
@@ -141,9 +162,9 @@ export default function EnviarCancion() {
         song_title: form.song_title.trim(),
         ...resolveGenre(form.genre, form.genre_other),
         language: form.language,
-        audio_link: audioRes.file_url,
-        cover_url: coverRes.file_url,
-        artist_image_url: imageRes.file_url,
+        audio_link: audioUrl,
+        cover_url: coverUrl,
+        artist_image_url: imageUrl,
         artist_bio: form.artist_bio.trim(),
         tool: form.tool,
         lyrics: form.lyrics.trim(),
@@ -153,7 +174,7 @@ export default function EnviarCancion() {
         terms_accepted_at: new Date().toISOString(),
       };
       if (!authed) {
-        // Archivos ya subidos: guardamos el envío y pedimos registro ahora.
+        // Guardamos el envío y pedimos registro ahora.
         const token = readToken() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
         await base44.entities.PendingSubmission.create({ ...payload, email: payload.email.toLowerCase(), token });
         saveToken(token);
@@ -185,6 +206,7 @@ export default function EnviarCancion() {
         <p className="mt-3 text-muted-foreground">
           Último paso: crea tu cuenta gratis (o inicia sesión) y enviaremos tu canción automáticamente para su revisión.
         </p>
+        {noFile && <NoFileNotice />}
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Link to="/register?returnTo=/envia-tu-cancion">
             <Button className="rounded-full">Crear cuenta</Button>
@@ -205,6 +227,7 @@ export default function EnviarCancion() {
         <p className="mt-3 text-muted-foreground">
           Tu canción está pendiente de revisión. Si la aprobamos, sonará pronto en SONORIA FM.
         </p>
+        {noFile && <NoFileNotice />}
       </section>
     );
   }
