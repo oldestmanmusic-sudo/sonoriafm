@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Loader2, Gift, Radio, Flame, Store, Zap, BarChart3, TreePine, ShieldCheck, Sparkles } from 'lucide-react';
+import { PAY_DOWN } from '@/lib/brand';
 
 // Servicios a medida de SONORIA FM. El precio real lo fija el servidor (create-checkout).
 const GROUPS = [
@@ -109,9 +110,9 @@ export default function Servicios() {
         window.location.href = res.data.redirectUrl;
         return;
       }
-      setError('No se pudo iniciar el pago. Inténtalo de nuevo.');
+      setError(PAY_DOWN);
     } catch (e) {
-      setError(e?.response?.data?.error || 'No se pudo iniciar el pago. Inténtalo de nuevo.');
+      setError((e?.response?.status === 402 ? PAY_DOWN : (e?.response?.data?.error || PAY_DOWN)));
     }
     setLoading(false);
   };

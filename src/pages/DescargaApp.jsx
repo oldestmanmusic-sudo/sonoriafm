@@ -4,6 +4,7 @@ import { Car, Check, Copy, Download, Heart, Loader2, MessageCircle, Radio, Share
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { APK_URL, APP_PAGE_URL, APP_SHARE_TEXT, SUPPORT_AMOUNT, detectDevice } from '@/lib/appDownload';
+import { PAY_DOWN } from '@/lib/brand';
 
 const card = 'rounded-2xl border border-border bg-card p-6';
 const supportLabel = `${SUPPORT_AMOUNT.toFixed(2).replace('.', ',')} €`;
@@ -105,7 +106,7 @@ export default function DescargaApp() {
       const res = await base44.functions.invoke('create-checkout', { productId: 'donation', amount: SUPPORT_AMOUNT });
       window.location.href = res.data.redirectUrl;
     } catch {
-      setPayError('No se pudo iniciar el pago. Inténtalo de nuevo.');
+      setPayError(PAY_DOWN);
       setPaying(false);
     }
   };

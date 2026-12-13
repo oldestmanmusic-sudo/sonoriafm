@@ -337,7 +337,10 @@ export default async function(req) {
     const today = madridDate();
     const prev = new Date(`${today}T12:00:00Z`);
     prev.setUTCDate(prev.getUTCDate() - 1);
-    const weekDate = prev.toISOString().slice(0, 10);
+    // Cierre atrasado (p. ej. si el lunes no hubo servidor): se puede indicar el domingo de la semana.
+    const body = await req.clone().json().catch(() => ({}));
+    const forced = typeof body?.week_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.week_date) ? body.week_date : '';
+    const weekDate = forced || prev.toISOString().slice(0, 10);
 
     // Idempotencia: si ya se cerró esta fecha no se repite (evita reiniciar dos veces).
     const done = toList(await db.TopWeek.filter({ week_date: weekDate }, { limit: 1 }));

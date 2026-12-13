@@ -26,3 +26,5 @@ export const FORM_GENRES = [
 export const LANGUAGES = ['Español', 'Otros idiomas'];
 
 export const SUBMISSION_TOOLS = ['Suno', 'Udio', 'Otra'];
+// Mensaje si el pago online no responde (p. ej. el servidor sin créditos).
+export const PAY_DOWN = 'Ahora mismo el pago online no está disponible. Escríbenos por WhatsApp al 629 175 497 o a sonoriafm@gmail.com y te lo gestionamos.';

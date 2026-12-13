@@ -1,0 +1,39 @@
+{
+  "name": "PendingVote",
+  "type": "object",
+  "description": "Votos guardados cuando el servidor no responde (p. ej. sin créditos). Se suman a mano y luego se marcan como procesados.",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": ["track", "artist"],
+      "default": "track"
+    },
+    "target_id": {
+      "type": "string",
+      "description": "Id de la canción (o del artista) votado."
+    },
+    "did": {
+      "type": "string",
+      "description": "Código aleatorio del dispositivo que votó."
+    },
+    "authed": {
+      "type": "boolean",
+      "default": false
+    },
+    "day": {
+      "type": "string",
+      "description": "Día del voto (AAAA-MM-DD, hora de Madrid)."
+    },
+    "processed": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": ["target_id", "did"],
+  "rls": {
+    "create": {},
+    "read": { "user_condition": { "role": "admin" } },
+    "update": { "user_condition": { "role": "admin" } },
+    "delete": { "user_condition": { "role": "admin" } }
+  }
+}

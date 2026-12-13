@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2, Star, PenLine, Repeat, Sparkles, ShieldCheck } from 'lucide-react';
+import { PAY_DOWN } from '@/lib/brand';
 
 const OFERTA_ACTIVA = Date.now() <= Date.parse('2026-12-24T23:59:59+01:00');
 
@@ -59,11 +60,11 @@ export default function Promociona() {
       if (res?.data?.redirectUrl) {
         window.location.href = res.data.redirectUrl;
       } else {
-        setPayError('No se pudo iniciar el pago. Inténtalo de nuevo.');
+        setPayError(PAY_DOWN);
         setLoadingId(null);
       }
     } catch (e) {
-      setPayError(e?.response?.data?.error || 'No se pudo iniciar el pago. Inténtalo de nuevo.');
+      setPayError((e?.response?.status === 402 ? PAY_DOWN : (e?.response?.data?.error || PAY_DOWN)));
       setLoadingId(null);
     }
   };

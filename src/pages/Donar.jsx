@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Heart, Loader2 } from 'lucide-react';
+import { PAY_DOWN } from '@/lib/brand';
 
 const PRESETS = [3, 5, 10, 20];
 
@@ -38,7 +39,7 @@ export default function Donar() {
       // Axios response: el enlace de pago llega en data.redirectUrl
       window.location.href = res.data.redirectUrl;
     } catch {
-      setError('No se pudo iniciar el pago. Inténtalo de nuevo.');
+      setError(PAY_DOWN);
       setLoading(false);
     }
   };

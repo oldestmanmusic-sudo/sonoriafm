@@ -25,6 +25,35 @@ export default function AdminSubmissions() {
   const [aiBusyId, setAiBusyId] = useState(null);
   const [actionError, setActionError] = useState('');
   const [fixBusy, setFixBusy] = useState({});
+  // Envíos hechos sin cuenta cuyo artista no terminó de registrarse (o el servidor no los pasó).
+  const [unfinished, setUnfinished] = useState([]);
+  const [moveBusy, setMoveBusy] = useState(null);
+
+  const loadUnfinished = useCallback(async () => {
+    try {
+      const { items: rows } = await base44.entities.PendingSubmission.filter({}, { sort: '-created_date', limit: 100 });
+      setUnfinished(rows.filter((r) => r.song_title && r.email && !/example\.com$/i.test(r.email)));
+    } catch {
+      setUnfinished([]);
+    }
+  }, []);
+
+  const moveToPending = async (p) => {
+    setMoveBusy(p.id);
+    setActionError('');
+    try {
+      const FIELDS = ['artist_name','email','song_title','genre','genre_other','language','audio_link','song_page_url','cover_url','artist_image_url','artist_bio','description','tool','lyrics','confirmed','terms_accepted','terms_accepted_at'];
+      const fields = Object.fromEntries(FIELDS.map((k) => [k, p[k]]).filter(([, v]) => v !== undefined && v !== null));
+      const { items: dup } = await base44.entities.Submission.filter({ email: p.email, song_title: p.song_title }, { limit: 1 });
+      if (!dup.length) await base44.entities.Submission.create({ ...fields, confirmed: true });
+      await base44.entities.PendingSubmission.delete(p.id);
+      await Promise.all([loadUnfinished(), load()]);
+    } catch (e) {
+      setActionError(e?.message || 'No se pudo pasar el envío.');
+    } finally {
+      setMoveBusy(null);
+    }
+  };
 
   // Envíos sin audio: el equipo sube aquí el MP3 (a Cloudinary, sin créditos de Base44).
   const uploadFix = async (item, file) => {
@@ -75,6 +104,7 @@ export default function AdminSubmissions() {
   }, [status]);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { loadUnfinished(); }, [loadUnfinished]);
 
   const decide = async (item, decision) => {
     setBusyId(item.id);
@@ -153,13 +183,15 @@ export default function AdminSubmissions() {
           status: 'approved',
           admin_note: notes[item.id] ?? item.admin_note ?? '',
         });
-        await base44.functions.invoke('notifySubmissionDecision', { submission_id: item.id, decision: 'approved' });
+        // El correo al artista no bloquea la decisión (si el servidor no responde, la decisión queda guardada).
+        await base44.functions.invoke('notifySubmissionDecision', { submission_id: item.id, decision: 'approved' }).catch(() => {});
       } else if (decision === 'reject') {
         await base44.entities.Submission.update(item.id, {
           status: 'rejected',
           admin_note: notes[item.id] ?? item.admin_note ?? '',
         });
-        await base44.functions.invoke('notifySubmissionDecision', { submission_id: item.id, decision: 'rejected' });
+        // El correo al artista no bloquea la decisión (si el servidor no responde, la decisión queda guardada).
+        await base44.functions.invoke('notifySubmissionDecision', { submission_id: item.id, decision: 'rejected' }).catch(() => {});
       }
       await load();
     } finally {
@@ -196,6 +228,31 @@ export default function AdminSubmissions() {
           </button>
         ))}
       </div>
+
+      {status === 'pending' && unfinished.length > 0 && (
+        <div className="mt-5 rounded-2xl border border-primary/40 bg-primary/5 p-4">
+          <p className="font-heading font-bold">Sin terminar el registro ({unfinished.length})</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Enviaron su canción pero no llegaron a tu bandeja (no terminaron de registrarse o el servidor no la pasó).
+            Puedes pasarlas a Pendientes para revisarlas.
+          </p>
+          <ul className="mt-3 space-y-2">
+            {unfinished.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card p-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">{p.song_title}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {p.artist_name} · {p.email} · {String(p.created_date || '').slice(0, 10)}{!p.audio_link && ' · sin audio'}
+                  </p>
+                </div>
+                <Button size="sm" variant="outline" className="rounded-full" disabled={moveBusy === p.id} onClick={() => moveToPending(p)}>
+                  {moveBusy === p.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Inbox className="h-4 w-4" />} Pasar a pendientes
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="mt-5 space-y-3">
         {items === null ? (

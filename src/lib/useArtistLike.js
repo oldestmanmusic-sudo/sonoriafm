@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { toast } from '@/components/ui/use-toast';
-import { deviceId } from '@/lib/useTrackLike';
+import { deviceId, localVotes, savePendingVote } from '@/lib/useTrackLike';
 
 // Aviso entre botones del mismo artista en la página.
 const HEART_EVENT = 'sonoria:corazon-artista';
@@ -26,7 +26,9 @@ function loadLikedIds() {
     })().then((set) => {
       likedPromise = null;
       if (set) likedCache = set;
-      return set ?? new Set();
+      const out = new Set(set ?? []);
+      localVotes().forEach((k) => { if (k.startsWith('artist:')) out.add(k.slice(7)); });
+      return out;
     });
   }
   return likedPromise;
@@ -74,6 +76,10 @@ export function useArtistLike(artistId, initialLikes = 0) {
       window.dispatchEvent(new CustomEvent(HEART_EVENT, { detail: { artistId, likes: res.data.likes } }));
     } catch (error) {
       const limit = (error?.response?.status ?? error?.status) === 429;
+      if (!limit && (await savePendingVote('artist', artistId, deviceId(true)))) {
+        window.dispatchEvent(new CustomEvent(HEART_EVENT, { detail: { artistId, likes: (likes || 0) + 1 } }));
+        return;
+      }
       toast({
         title: 'No se ha podido dar el corazón',
         description: limit
@@ -84,7 +90,7 @@ export function useArtistLike(artistId, initialLikes = 0) {
     } finally {
       setLiking(false);
     }
-  }, [liking, liked, artistId]);
+  }, [liking, liked, artistId, likes]);
 
   return { likes, liked, liking, like };
 }

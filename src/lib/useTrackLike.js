@@ -24,6 +24,38 @@ export function deviceId(create = false) {
   return memoryId;
 }
 
+// Votos guardados en este dispositivo mientras el servidor no responde (se suman a mano).
+const LOCAL_KEY = 'sonoria_votos_pendientes';
+export function localVotes() {
+  try { return new Set(JSON.parse(window.localStorage.getItem(LOCAL_KEY) || '[]')); } catch { return new Set(); }
+}
+function addLocalVote(key) {
+  try {
+    const s = localVotes();
+    s.add(key);
+    window.localStorage.setItem(LOCAL_KEY, JSON.stringify([...s]));
+  } catch { /* sin almacenamiento */ }
+}
+export const madridDay = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
+/**
+ * Si el servidor no puede contar el voto (no es un tope de votos), se guarda en espera.
+ * Devuelve true si quedó guardado.
+ */
+export async function savePendingVote(kind, targetId, did) {
+  const key = `${kind}:${targetId}`;
+  if (localVotes().has(key)) return true;
+  try {
+    const authed = await base44.auth.isAuthenticated().catch(() => false);
+    await base44.entities.PendingVote.create({ kind, target_id: String(targetId), did, authed, day: madridDay() });
+    addLocalVote(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Ids de canciones a las que este oyente ya dio "me gusta" (se carga una sola vez).
 let likedCache = null;
 let likedPromise = null;
@@ -44,7 +76,9 @@ function loadLikedIds() {
     })().then((set) => {
       likedPromise = null;
       if (set) likedCache = set;
-      return set ?? new Set();
+      const out = new Set(set ?? []);
+      localVotes().forEach((k) => { if (k.startsWith('track:')) out.add(k.slice(6)); });
+      return out;
     });
   }
   return likedPromise;
@@ -99,6 +133,10 @@ export function useTrackLike(trackId, initialLikes = 0) {
       }
     } catch (error) {
       const limit = (error?.response?.status ?? error?.status) === 429;
+      if (!limit && (await savePendingVote('track', trackId, deviceId(true)))) {
+        window.dispatchEvent(new CustomEvent(VOTE_EVENT, { detail: { trackId, likes: (likes || 0) + 1 } }));
+        return;
+      }
       toast({
         title: 'No se ha podido contar el voto',
         description: limit
@@ -109,7 +147,7 @@ export function useTrackLike(trackId, initialLikes = 0) {
     } finally {
       setLiking(false);
     }
-  }, [liking, liked, trackId]);
+  }, [liking, liked, trackId, likes]);
 
   return { likes, liked, liking, like };
 }

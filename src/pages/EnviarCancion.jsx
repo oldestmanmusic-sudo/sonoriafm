@@ -167,6 +167,8 @@ export default function EnviarCancion() {
         const token = readToken() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
         await base44.entities.PendingSubmission.create({ ...payload, email: payload.email.toLowerCase(), token });
         saveToken(token);
+        // Copia en este dispositivo: si el servidor no responde al registrarse, el envío se pasa desde aquí.
+        try { localStorage.setItem('sonoria_pending_payload', JSON.stringify({ ...payload, email: payload.email.toLowerCase() })); } catch { /* sin almacenamiento */ }
         setNeedsAuth(true);
         return;
       }
