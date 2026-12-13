@@ -15,6 +15,24 @@ const madridDay = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 });
 
+// Topes diarios guardados en la base de datos: valen entre instancias y no se reinician.
+// No se guarda la IP: solo un resumen cifrado que cambia cada día y no permite recuperarla.
+const MAX_NET_DAY = 4000; // misma conexión, mismo día (varios oyentes tras la misma IP)
+const MAX_SID_DAY = 1440; // misma sesión, mismo día (no se puede escuchar más que un día entero)
+
+/** Resumen de la conexión para un día concreto; '' si no se puede calcular. */
+async function networkKey(req: Request, day: string): Promise<string> {
+  const salt = Deno.env.get('VOTE_SALT');
+  const header = ['cf-connecting-ip', 'x-real-ip', 'x-forwarded-for'].find((h) => req.headers.get(h));
+  const ip = header ? String(req.headers.get(header)).split(',')[0].trim() : '';
+  if (!salt || !ip) return '';
+  const key = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(salt), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${day}|${ip}`));
+  return [...new Uint8Array(sig)].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 // Topes anti-abuso en memoria (no se guarda nada ni la IP): la web manda un ping por minuto escuchado.
 const MIN_GAP_MS = 45_000; // mismo sid: como mucho un ping cada 45 s
 const MAX_PER_HOUR = 600; // misma conexión: tope por hora (varios oyentes tras la misma IP)
@@ -55,9 +73,23 @@ export default async function(req) {
       own = user?.role === 'admin';
     } catch (_) { /* oyente sin sesión */ }
 
+    const day = madridDay.format(new Date());
+    const net = await networkKey(req, day);
+    // Topes diarios en la base de datos (por sesión y por conexión).
+    try {
+      const count = async (query: Record<string, unknown>) => {
+        const r = await base44.asServiceRole.entities.ListenStat.filter(query, { limit: 5000 });
+        return (Array.isArray(r) ? r : r?.items ?? []).length;
+      };
+      if ((net && (await count({ net, date: day })) >= MAX_NET_DAY) || (await count({ sid, date: day })) >= MAX_SID_DAY) {
+        return Response.json({ ok: true, skipped: true });
+      }
+    } catch (_) { /* si falla la comprobación, se cuenta el minuto como siempre */ }
+
     await base44.asServiceRole.entities.ListenStat.create({
       sid,
-      date: madridDay.format(new Date()),
+      date: day,
+      net,
       mode: body.mode === 'cancion' ? 'cancion' : 'directo',
       zone: ZONES.includes(body.zone) ? body.zone : 'eu',
       track_id: text(body.track_id, 40),

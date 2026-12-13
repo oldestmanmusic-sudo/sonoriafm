@@ -27,6 +27,20 @@ export default async function(req) {
       }
     } catch { /* sin corazones */ }
 
+    // Votos de canciones: se borran y se descuentan del contador, para que no sigan sumando en el TOP.
+    try {
+      const votes = await service.entities.TrackLike.filter({ user_id: user.id }, { limit: 1000 });
+      for (const v of Array.isArray(votes) ? votes : (votes?.items ?? [])) {
+        await service.entities.TrackLike.delete(v.id);
+        await service.entities.Track.updateMany({ id: v.track_id }, { $inc: { likes: -1 } });
+      }
+    } catch { /* sin votos */ }
+
+    // Envíos que dejó a medias antes de registrarse.
+    try {
+      if (user.email) await service.entities.PendingSubmission.deleteMany({ email: user.email.toLowerCase() });
+    } catch { /* sin envíos pendientes */ }
+
     await service.entities.User.delete(user.id);
 
     return Response.json({ ok: true });

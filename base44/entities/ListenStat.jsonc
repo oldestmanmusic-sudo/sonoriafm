@@ -12,6 +12,10 @@
       "format": "date",
       "description": "D\u00eda (hora de Madrid)."
     },
+    "net": {
+      "type": "string",
+      "description": "Resumen cifrado de la conexi\u00f3n, distinto cada d\u00eda; solo para el tope diario por conexi\u00f3n. Nunca la IP."
+    },
     "mode": {
       "type": "string",
       "enum": [
