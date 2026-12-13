@@ -25,6 +25,13 @@ const PENDING_KEY = 'sonoria_pending_submission';
 // Token del navegador: enlaza el envío anónimo con la cuenta que se cree después.
 const readToken = () => { try { return localStorage.getItem(PENDING_KEY) || ''; } catch { return ''; } };
 const saveToken = (v) => { try { localStorage.setItem(PENDING_KEY, v); } catch { /* sin almacenamiento */ } };
+// Token aleatorio criptográfico: es el único secreto que enlaza el envío con la cuenta.
+const newToken = () => {
+  if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  window.crypto.getRandomValues(bytes);
+  return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+};
 
 export default function EnviarCancion() {
   const [authed, setAuthed] = useState(null);
@@ -164,7 +171,7 @@ export default function EnviarCancion() {
       };
       if (!authed) {
         // Guardamos el envío y pedimos registro ahora.
-        const token = readToken() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        const token = readToken() || newToken();
         await base44.entities.PendingSubmission.create({ ...payload, email: payload.email.toLowerCase(), token });
         saveToken(token);
         // Copia en este dispositivo: si el servidor no responde al registrarse, el envío se pasa desde aquí.

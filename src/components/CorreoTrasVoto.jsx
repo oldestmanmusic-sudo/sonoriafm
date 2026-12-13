@@ -54,7 +54,7 @@ export default function CorreoTrasVoto() {
         email: email.trim(), consent: true, did: vote.did, trackId: vote.trackId,
       });
       setVote(null);
-      toast({ title: 'Correo guardado', description: '¡Gracias por escuchar SONORIA FM!', duration: 5000 });
+      toast({ title: 'Revisa tu correo', description: 'Te hemos enviado un enlace para confirmar tu suscripción.', duration: 6000 });
     } catch (err) {
       const status = err?.response?.status ?? err?.status;
       if (status !== 400 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {

@@ -29,7 +29,8 @@ export default function AdminCorreos() {
     }
   };
 
-  const active = (items ?? []).filter((s) => s.status !== 'baja');
+  // Solo los confirmados por la persona cuentan para escribir: las altas sin confirmar no son consentimiento.
+  const active = (items ?? []).filter((s) => s.status === 'activo');
 
   const copyAll = async () => {
     try {
@@ -49,7 +50,7 @@ export default function AdminCorreos() {
         <div>
           <h1 className="font-heading text-2xl font-bold">Correos de oyentes</h1>
           <p className="text-sm text-muted-foreground">
-            Los dejan voluntariamente después de votar. No están verificados. Si escribes, usa copia oculta e indica cómo darse de baja.
+            Los dejan voluntariamente después de votar y confirman desde su correo. Solo cuentan los confirmados. Si escribes, usa copia oculta e indica cómo darse de baja.
           </p>
         </div>
       </div>
@@ -75,7 +76,10 @@ export default function AdminCorreos() {
             <article key={s.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
               <div className="min-w-0">
                 <p className="break-all text-sm font-medium">{s.email}</p>
-                <p className="text-xs text-muted-foreground">{s.day}{s.status === 'baja' ? ' · de baja' : ''}</p>
+                <p className="text-xs text-muted-foreground">
+                  {s.day}
+                  {s.status === 'baja' ? ' · de baja' : s.status === 'pendiente' ? ' · sin confirmar' : ' · confirmado'}
+                </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 {s.status !== 'baja' && (

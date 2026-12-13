@@ -1,21 +1,70 @@
 {
   "name": "Subscriber",
   "type": "object",
-  "description": "Correos que los oyentes dejan voluntariamente después de votar, con su consentimiento. Sin verificar.",
+  "description": "Correos que los oyentes dejan voluntariamente despu\u00e9s de votar. Quedan \u00abpendiente\u00bb hasta que la persona confirma desde su propio buz\u00f3n (doble opt-in).",
   "properties": {
-    "email": { "type": "string" },
-    "status": { "type": "string", "enum": ["activo", "baja"], "default": "activo" },
-    "consent_text": { "type": "string", "description": "Texto exacto que aceptó." },
-    "consent_at": { "type": "string", "format": "date-time" },
-    "track_id": { "type": "string", "description": "Canción que acababa de votar." },
-    "day": { "type": "string", "description": "Día del alta (AAAA-MM-DD, hora de Madrid)." },
-    "net": { "type": "string", "description": "Resumen cifrado de la conexión, distinto cada día; solo para topes contra abusos." }
+    "email": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pendiente",
+        "activo",
+        "baja"
+      ],
+      "default": "pendiente",
+      "description": "pendiente = alta sin confirmar; activo = confirmado por la persona; baja = no quiere recibir nada."
+    },
+    "token": {
+      "type": "string",
+      "description": "Token del enlace de confirmaci\u00f3n (se vac\u00eda al confirmar)."
+    },
+    "consent_text": {
+      "type": "string",
+      "description": "Texto exacto que acept\u00f3, guardado al confirmar."
+    },
+    "consent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Momento en que confirm\u00f3 desde su correo."
+    },
+    "track_id": {
+      "type": "string",
+      "description": "Canci\u00f3n que acababa de votar."
+    },
+    "day": {
+      "type": "string",
+      "description": "D\u00eda del alta (AAAA-MM-DD, hora de Madrid)."
+    },
+    "net": {
+      "type": "string",
+      "description": "Resumen cifrado de la conexi\u00f3n, distinto cada d\u00eda; solo para topes contra abusos."
+    }
   },
-  "required": ["email"],
+  "required": [
+    "email"
+  ],
   "rls": {
-    "create": { "user_condition": { "role": "admin" } },
-    "read": { "user_condition": { "role": "admin" } },
-    "update": { "user_condition": { "role": "admin" } },
-    "delete": { "user_condition": { "role": "admin" } }
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
   }
 }
