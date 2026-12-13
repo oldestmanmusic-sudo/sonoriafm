@@ -5,7 +5,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { normalizeTrackTitle, safeAudioUrl } from '@/lib/trackUtils';
 import { registerGenre } from '@/lib/useGenres';
-import { Loader2, Inbox, Check, X, ExternalLink, Sparkles } from 'lucide-react';
+import { Loader2, Inbox, Check, X, ExternalLink, Sparkles, BadgeCheck } from 'lucide-react';
+import SongLinkField from '@/components/SongLinkField';
 
 const TABS = [
   { key: 'pending', label: 'Pendientes' },
@@ -22,6 +23,28 @@ export default function AdminSubmissions() {
   const [aiOpinions, setAiOpinions] = useState({});
   const [aiBusyId, setAiBusyId] = useState(null);
   const [actionError, setActionError] = useState('');
+  const [fixLinks, setFixLinks] = useState({});
+  const [fixBusyId, setFixBusyId] = useState(null);
+
+  // Envíos antiguos sin audio: se completan pegando el enlace de Suno, Udio…
+  const saveFix = async (item) => {
+    const song = fixLinks[item.id];
+    if (!song) return;
+    setFixBusyId(item.id);
+    try {
+      await base44.entities.Submission.update(item.id, {
+        audio_link: song.audio_url,
+        song_page_url: song.page_url,
+        ...(item.cover_url ? {} : { cover_url: song.cover_url || '' }),
+        ...(item.artist_image_url ? {} : { artist_image_url: song.cover_url || '' }),
+        tool: song.platform,
+      });
+      setFixLinks((prev) => { const n = { ...prev }; delete n[item.id]; return n; });
+      await load();
+    } finally {
+      setFixBusyId(null);
+    }
+  };
 
   const getOpinion = async (item) => {
     if (aiBusyId) return;
@@ -204,6 +227,17 @@ export default function AdminSubmissions() {
                     <p className="mt-1 text-xs text-muted-foreground">
                       {[s.genre_other ? `${s.genre} (género nuevo: se añade a la lista al aprobar)` : s.genre, s.language && `Idioma: ${s.language}`, s.tool && `Herramienta: ${s.tool}`].filter(Boolean).join(' · ')}
                     </p>
+                    {s.song_page_url && safeAudioUrl(s.song_page_url) && (
+                      <a
+                        href={safeAudioUrl(s.song_page_url)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                      >
+                        <BadgeCheck className="h-3.5 w-3.5" />
+                        {s.tool && s.tool !== 'Otra' ? `Ver en ${s.tool} (comprueba que es suya y hecha con IA)` : 'Ver enlace original'}
+                      </a>
+                    )}
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <Button
@@ -245,7 +279,22 @@ export default function AdminSubmissions() {
                   <p className="mt-3 text-xs font-medium text-destructive">Enlace de audio no válido (no es http/https): bloqueado.</p>
                 )}
                 {!audioSrc && !s.audio_link && (
-                  <p className="mt-3 text-xs text-muted-foreground">Sin audio adjunto.</p>
+                  <div className="mt-3 space-y-2 rounded-2xl border border-dashed border-border p-3">
+                    <p className="text-xs text-muted-foreground">
+                      Sin audio adjunto. Pega aquí el enlace de la canción (Suno, Udio…) para completarlo:
+                    </p>
+                    <SongLinkField
+                      id={`fix_${s.id}`}
+                      compact
+                      value={fixLinks[s.id] || null}
+                      onChange={(v) => setFixLinks((prev) => ({ ...prev, [s.id]: v }))}
+                    />
+                    {fixLinks[s.id] && (
+                      <Button size="sm" className="rounded-full" disabled={fixBusyId === s.id} onClick={() => saveFix(s)}>
+                        {fixBusyId === s.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Guardar enlace
+                      </Button>
+                    )}
+                  </div>
                 )}
 
                 {s.lyrics && (

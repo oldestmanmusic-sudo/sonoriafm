@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 
-const FIELDS = ['artist_name','email','song_title','genre','genre_other','language','audio_link','cover_url','artist_image_url','artist_bio','description','tool','lyrics','confirmed','terms_accepted','terms_accepted_at'];
+const FIELDS = ['artist_name','email','song_title','genre','genre_other','language','audio_link','song_page_url','cover_url','artist_image_url','artist_bio','description','tool','lyrics','confirmed','terms_accepted','terms_accepted_at'];
 const PENDING_KEY = 'sonoria_pending_submission';
 
 // Cuando un artista se registra (o inicia sesión) después de haber subido su

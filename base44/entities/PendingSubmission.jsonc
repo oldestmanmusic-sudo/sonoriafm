@@ -27,6 +27,10 @@
     "audio_link": {
       "type": "string"
     },
+    "song_page_url": {
+      "type": "string",
+      "description": "Enlace p\u00fablico de la canci\u00f3n en Suno, Udio u otra plataforma (de ah\u00ed salen el audio y la portada)."
+    },
     "cover_url": {
       "type": "string"
     },

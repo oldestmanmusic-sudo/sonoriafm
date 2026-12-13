@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { LANGUAGES, SUBMISSION_TOOLS } from '@/lib/brand';
+import { LANGUAGES } from '@/lib/brand';
+import SongLinkField from '@/components/SongLinkField';
+import { safeAudioUrl } from '@/lib/trackUtils';
 import { useGenreOptions, resolveGenre } from '@/lib/useGenres';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,19 +20,9 @@ import { Mail, Loader2, Send, CheckCircle2 } from 'lucide-react';
 
 const Req = () => <span className="text-primary">*</span>;
 const PENDING_KEY = 'sonoria_pending_submission';
-// Si el almacenamiento falla (p. ej. sin créditos), el envío se guarda sin archivo.
-const NO_FILE_KEY = 'sonoria_pending_nofile';
-const readNoFile = () => { try { return localStorage.getItem(NO_FILE_KEY) === '1'; } catch { return false; } };
-const saveNoFile = (v) => { try { if (v) localStorage.setItem(NO_FILE_KEY, '1'); else localStorage.removeItem(NO_FILE_KEY); } catch { /* sin almacenamiento */ } };
-const tryUpload = async (f) => {
-  try { return (await base44.integrations.Core.UploadPublicFile({ file: f }))?.file_url || ''; } catch { return ''; }
-};
-const NoFileNotice = () => (
-  <p className="mt-4 rounded-2xl border border-primary/40 bg-primary/10 p-4 text-sm">
-    Hemos guardado los datos, pero ahora mismo no podemos recibir archivos. La canción <strong>no entrará en emisión</strong> hasta
-    que los tengamos. Guarda tu audio e imágenes: puedes enviarlos a sonoriafm@gmail.com indicando el título, o esperar a que te escribamos.
-  </p>
-);
+// La canción se envía con su enlace de Suno, Udio, etc. (no se suben archivos):
+// el audio y la portada se leen de ese enlace.
+const isImageLink = (v) => !!safeAudioUrl(v) && /^https:/i.test(safeAudioUrl(v));
 // Token del navegador: enlaza el envío anónimo con la cuenta que se cree después.
 const readToken = () => { try { return localStorage.getItem(PENDING_KEY) || ''; } catch { return ''; } };
 const saveToken = (v) => { try { localStorage.setItem(PENDING_KEY, v); } catch { /* sin almacenamiento */ } };
@@ -60,19 +52,17 @@ export default function EnviarCancion() {
     language: '',
     artist_bio: '',
     description: '',
-    tool: '',
     lyrics: '',
   });
-  const [file, setFile] = useState(null);
-  const [coverFile, setCoverFile] = useState(null);
-  const [artistImageFile, setArtistImageFile] = useState(null);
+  const [song, setSong] = useState(null);
+  const [coverLink, setCoverLink] = useState('');
+  const [artistImageLink, setArtistImageLink] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
   const [needsAuth, setNeedsAuth] = useState(false);
-  const [noFile, setNoFile] = useState(readNoFile);
   const { options: genreOptions } = useGenreOptions();
 
   const set = (name, value) => setForm((prev) => ({ ...prev, [name]: value }));
@@ -87,15 +77,13 @@ export default function EnviarCancion() {
     const missing = [];
     if (!form.artist_name.trim()) missing.push('nombre artístico');
     if (!form.email.trim()) missing.push('email');
-    if (!artistImageFile) missing.push('imagen del artista');
     if (!form.artist_bio.trim()) missing.push('descripción del artista');
     if (!form.song_title.trim()) missing.push('título de la canción');
     if (!form.genre) missing.push('género');
     if (form.genre === 'Otros' && !form.genre_other.trim()) missing.push('qué género o tipo de música es');
     if (!form.language) missing.push('idioma');
-    if (!file) missing.push('archivo de audio');
-    if (!coverFile) missing.push('carátula de la canción');
-    if (!form.tool) missing.push('herramienta usada');
+    if (!song) missing.push('enlace de la canción (pulsa «Comprobar»)');
+    if (song && !song.cover_url && !coverLink.trim()) missing.push('enlace de la carátula');
     if (!form.description.trim()) missing.push('presentación de la canción');
     if (!form.lyrics.trim()) missing.push('letra');
     if (missing.length) {
@@ -107,17 +95,12 @@ export default function EnviarCancion() {
       setError('Introduce un email válido para que podamos contactarte.');
       return;
     }
-    const ext = file.name.split('.').pop().toLowerCase();
-    if (!['mp3', 'wav'].includes(ext)) {
-      setError('El archivo de audio debe ser MP3 o WAV.');
+    if (coverLink.trim() && !isImageLink(coverLink)) {
+      setError('El enlace de la carátula no es válido (debe empezar por https://).');
       return;
     }
-    if (file.size > 25 * 1024 * 1024) {
-      setError('La canción supera el máximo de 25 MB.');
-      return;
-    }
-    if (!artistImageFile.type.startsWith('image/') || !coverFile.type.startsWith('image/')) {
-      setError('La imagen del artista y la carátula deben ser archivos de imagen.');
+    if (artistImageLink.trim() && !isImageLink(artistImageLink)) {
+      setError('El enlace de tu foto no es válido (debe empezar por https://).');
       return;
     }
     if (!confirmed) {
@@ -147,14 +130,9 @@ export default function EnviarCancion() {
     setSubmitting(true);
     setError('');
     try {
-      // El audio, la carátula y la imagen del artista se suben a almacenamiento
-      // público: la radio y las fichas de la web necesitan una URL permanente.
-      const audioUrl = await tryUpload(file);
-      const coverUrl = await tryUpload(coverFile);
-      const imageUrl = await tryUpload(artistImageFile);
-      const missingFile = !audioUrl || !coverUrl || !imageUrl;
-      saveNoFile(missingFile);
-      setNoFile(missingFile);
+      // Nada se sube: audio y portada son los de la plataforma donde se creó.
+      const coverUrl = song.cover_url || safeAudioUrl(coverLink) || '';
+      const imageUrl = safeAudioUrl(artistImageLink) || coverUrl;
 
       const payload = {
         artist_name: form.artist_name.trim(),
@@ -162,11 +140,12 @@ export default function EnviarCancion() {
         song_title: form.song_title.trim(),
         ...resolveGenre(form.genre, form.genre_other),
         language: form.language,
-        audio_link: audioUrl,
+        audio_link: song.audio_url,
+        song_page_url: song.page_url,
         cover_url: coverUrl,
         artist_image_url: imageUrl,
         artist_bio: form.artist_bio.trim(),
-        tool: form.tool,
+        tool: song.platform,
         lyrics: form.lyrics.trim(),
         description: form.description.trim(),
         confirmed: true,
@@ -206,7 +185,6 @@ export default function EnviarCancion() {
         <p className="mt-3 text-muted-foreground">
           Último paso: crea tu cuenta gratis (o inicia sesión) y enviaremos tu canción automáticamente para su revisión.
         </p>
-        {noFile && <NoFileNotice />}
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Link to="/register?returnTo=/envia-tu-cancion">
             <Button className="rounded-full">Crear cuenta</Button>
@@ -227,7 +205,6 @@ export default function EnviarCancion() {
         <p className="mt-3 text-muted-foreground">
           Tu canción está pendiente de revisión. Si la aprobamos, sonará pronto en SONORIA FM.
         </p>
-        {noFile && <NoFileNotice />}
       </section>
     );
   }
@@ -268,10 +245,10 @@ export default function EnviarCancion() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="artist_image">Imagen del artista <Req /></Label>
-          <Input id="artist_image" type="file" accept="image/*" required onChange={(e) => setArtistImageFile(e.target.files?.[0] ?? null)} />
-          {artistImageFile && (
-            <img src={URL.createObjectURL(artistImageFile)} alt="Imagen del artista" className="h-24 w-24 rounded-xl object-cover" />
+          <Label htmlFor="artist_image">Enlace a tu foto de artista (opcional)</Label>
+          <Input id="artist_image" type="url" inputMode="url" value={artistImageLink} onChange={(e) => setArtistImageLink(e.target.value)} placeholder="https://… (si lo dejas vacío, usamos la portada de tu canción)" />
+          {isImageLink(artistImageLink) && (
+            <img src={safeAudioUrl(artistImageLink)} alt="Imagen del artista" className="h-24 w-24 rounded-xl object-cover" />
           )}
         </div>
 
@@ -322,29 +299,17 @@ export default function EnviarCancion() {
           </Select>
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="audio_file">Archivo de audio (MP3 o WAV, máx. 25 MB) <Req /></Label>
-          <Input id="audio_file" type="file" required accept=".mp3,.wav,audio/mpeg,audio/wav" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-          {file && <p className="text-xs text-muted-foreground">Archivo: {file.name}</p>}
-        </div>
+        <SongLinkField value={song} onChange={setSong} />
 
-        <div className="space-y-2">
-          <Label htmlFor="cover">Carátula de la canción <Req /></Label>
-          <Input id="cover" type="file" accept="image/*" required onChange={(e) => setCoverFile(e.target.files?.[0] ?? null)} />
-          {coverFile && (
-            <img src={URL.createObjectURL(coverFile)} alt="Carátula" className="h-24 w-24 rounded-xl object-cover" />
-          )}
-        </div>
-
-        <div className="space-y-2">
-          <Label>Herramienta de IA usada <Req /></Label>
-          <Select value={form.tool} onValueChange={(v) => set('tool', v)}>
-            <SelectTrigger><SelectValue placeholder="Elige la herramienta" /></SelectTrigger>
-            <SelectContent>
-              {SUBMISSION_TOOLS.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
+        {song && !song.cover_url && (
+          <div className="space-y-2">
+            <Label htmlFor="cover">Enlace a la carátula de la canción <Req /></Label>
+            <Input id="cover" type="url" inputMode="url" value={coverLink} onChange={(e) => setCoverLink(e.target.value)} placeholder="https://… (imagen de la portada)" />
+            {isImageLink(coverLink) && (
+              <img src={safeAudioUrl(coverLink)} alt="Carátula" className="h-24 w-24 rounded-xl object-cover" />
+            )}
+          </div>
+        )}
 
         <div className="space-y-2">
           <Label htmlFor="description">Presentación / historia de la canción <Req /></Label>

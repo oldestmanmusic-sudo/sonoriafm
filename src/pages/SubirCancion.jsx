@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { normalizeTrackTitle } from '@/lib/trackUtils';
+import { normalizeTrackTitle, safeAudioUrl } from '@/lib/trackUtils';
+import SongLinkField from '@/components/SongLinkField';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { LANGUAGES, SUBMISSION_TOOLS } from '@/lib/brand';
+import { LANGUAGES } from '@/lib/brand';
 import { useGenreOptions, resolveGenre } from '@/lib/useGenres';
 import { Loader2, Send, CheckCircle2, UserRound, Upload } from 'lucide-react';
 
-const MAX_AUDIO_MB = 25;
 const Req = () => <span className="text-primary">*</span>;
 
 // Subida rápida para artistas ya registrados: título, portada y canción.
@@ -29,17 +29,15 @@ export default function SubirCancion() {
   const [genreOther, setGenreOther] = useState('');
   const { options: genreOptions } = useGenreOptions();
   const [language, setLanguage] = useState('');
-  const [tool, setTool] = useState('');
   const [lyrics, setLyrics] = useState('');
   const [story, setStory] = useState('');
-  const [coverFile, setCoverFile] = useState(null);
-  const [audioFile, setAudioFile] = useState(null);
+  const [song, setSong] = useState(null);
+  const [coverLink, setCoverLink] = useState('');
   const [accepted, setAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
   const [formKey, setFormKey] = useState(0);
-  const [noFile, setNoFile] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -72,16 +70,14 @@ export default function SubirCancion() {
     setGenre('');
     setGenreOther('');
     setLanguage('');
-    setTool('');
     setLyrics('');
     setStory('');
-    setCoverFile(null);
-    setAudioFile(null);
+    setSong(null);
+    setCoverLink('');
     setAccepted(false);
     setError('');
     setSent(false);
-    setNoFile(false);
-    setFormKey((k) => k + 1); // vacía los selectores de archivo
+    setFormKey((k) => k + 1); // vacía el formulario
   };
 
   const handleSubmit = async (e) => {
@@ -91,25 +87,15 @@ export default function SubirCancion() {
     if (!genre) missing.push('tipo de música');
     if (genre === 'Otros' && !genreOther.trim()) missing.push('qué género o tipo de música es');
     if (!language) missing.push('idioma');
-    if (!tool) missing.push('herramienta de IA usada');
     if (!lyrics.trim()) missing.push('letra');
-    if (!coverFile) missing.push('imagen de portada');
-    if (!audioFile) missing.push('canción');
+    if (!song) missing.push('enlace de la canción (pulsa «Comprobar»)');
+    if (song && !song.cover_url && !coverLink.trim()) missing.push('enlace de la portada');
     if (missing.length) {
       setError(`Todos los campos son obligatorios. Falta: ${missing.join(', ')}.`);
       return;
     }
-    if (!coverFile.type.startsWith('image/')) {
-      setError('La portada debe ser un archivo de imagen.');
-      return;
-    }
-    const ext = audioFile.name.split('.').pop().toLowerCase();
-    if (!['mp3', 'wav'].includes(ext)) {
-      setError('La canción debe ser un archivo MP3 o WAV.');
-      return;
-    }
-    if (audioFile.size > MAX_AUDIO_MB * 1024 * 1024) {
-      setError(`La canción supera el máximo de ${MAX_AUDIO_MB} MB.`);
+    if (coverLink.trim() && !/^https:/i.test(safeAudioUrl(coverLink) || '')) {
+      setError('El enlace de la portada no es válido (debe empezar por https://).');
       return;
     }
     if (!accepted) {
@@ -143,14 +129,8 @@ export default function SubirCancion() {
         }
       } catch { /* si la comprobación falla, seguimos con el envío normal */ }
 
-      // Audio y portada van a almacenamiento público. Si falla (p. ej. sin
-      // créditos), el envío se guarda igualmente, sin archivo y sin emitirse.
-      const tryUpload = async (f) => {
-        try { return (await base44.integrations.Core.UploadPublicFile({ file: f }))?.file_url || ''; } catch { return ''; }
-      };
-      const audioUrl = await tryUpload(audioFile);
-      const coverUrl = await tryUpload(coverFile);
-      setNoFile(!audioUrl || !coverUrl);
+      // Nada se sube: audio y portada se leen del enlace de la plataforma.
+      const coverUrl = song.cover_url || safeAudioUrl(coverLink) || '';
 
       await base44.entities.Submission.create({
         artist_name: profile.artist_name,
@@ -158,11 +138,12 @@ export default function SubirCancion() {
         song_title: title.trim(),
         ...resolveGenre(genre, genreOther),
         language,
-        audio_link: audioUrl,
+        audio_link: song.audio_url,
+        song_page_url: song.page_url,
         cover_url: coverUrl,
         artist_image_url: profile.artist_image_url || '',
         artist_bio: profile.artist_bio || '',
-        tool,
+        tool: song.platform,
         description: story.trim(),
         lyrics: lyrics.trim(),
         confirmed: true,
@@ -206,7 +187,7 @@ export default function SubirCancion() {
         <h1 className="mt-4 font-heading text-3xl font-extrabold">Primero, tu primera canción</h1>
         <p className="mt-3 text-muted-foreground">
           Todavía no tenemos tu ficha de artista. Envía tu primera canción con el formulario completo (nombre artístico, foto y
-          descripción) y, a partir de ahí, podrás subir más con solo título, portada y canción.
+          descripción) y, a partir de ahí, podrás subir más con solo el título y el enlace de tu canción.
         </p>
         <Link to="/envia-tu-cancion" className="mt-8 inline-block">
           <Button className="rounded-full">Enviar mi primera canción</Button>
@@ -224,12 +205,6 @@ export default function SubirCancion() {
           Tu canción está pendiente de aprobación. En cuanto el equipo de SONORIA FM la revise y la apruebe, empezará a sonar en la radio.
           Te avisaremos por email.
         </p>
-        {noFile && (
-          <p className="mt-4 rounded-2xl border border-primary/40 bg-primary/10 p-4 text-sm">
-            Hemos guardado los datos, pero ahora mismo no podemos recibir archivos. La canción <strong>no entrará en emisión</strong> hasta
-            que los tengamos. Guarda tu audio y tu portada: puedes enviarlos a sonoriafm@gmail.com indicando el título, o esperar a que te escribamos.
-          </p>
-        )}
         <Button className="mt-8 rounded-full" onClick={reset}>
           <Upload className="h-4 w-4" /> Subir otra canción
         </Button>
@@ -281,16 +256,6 @@ export default function SubirCancion() {
         </div>
 
         <div className="space-y-2">
-          <Label>Herramienta de IA usada <Req /></Label>
-          <Select value={tool} onValueChange={setTool}>
-            <SelectTrigger><SelectValue placeholder="Elige la herramienta" /></SelectTrigger>
-            <SelectContent>
-              {SUBMISSION_TOOLS.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="space-y-2">
           <Label htmlFor="story">Presentación / historia de la canción</Label>
           <Textarea
             id="story"
@@ -306,25 +271,14 @@ export default function SubirCancion() {
           <Textarea id="lyrics" rows={4} required value={lyrics} onChange={(e) => setLyrics(e.target.value)} placeholder="Letra de la canción…" />
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="cover">Imagen de portada <Req /></Label>
-          <Input id="cover" type="file" required accept="image/*" onChange={(e) => setCoverFile(e.target.files?.[0] ?? null)} />
-          {coverFile && (
-            <img src={URL.createObjectURL(coverFile)} alt="Portada" className="h-24 w-24 rounded-xl object-cover" />
-          )}
-        </div>
+        <SongLinkField value={song} onChange={setSong} />
 
-        <div className="space-y-2">
-          <Label htmlFor="audio">Canción (MP3 o WAV, máx. {MAX_AUDIO_MB} MB) <Req /></Label>
-          <Input
-            id="audio"
-            type="file"
-            required
-            accept=".mp3,.wav,audio/mpeg,audio/wav"
-            onChange={(e) => setAudioFile(e.target.files?.[0] ?? null)}
-          />
-          {audioFile && <p className="text-xs text-muted-foreground">Archivo: {audioFile.name}</p>}
-        </div>
+        {song && !song.cover_url && (
+          <div className="space-y-2">
+            <Label htmlFor="cover">Enlace a la imagen de portada <Req /></Label>
+            <Input id="cover" type="url" inputMode="url" value={coverLink} onChange={(e) => setCoverLink(e.target.value)} placeholder="https://… (imagen de la portada)" />
+          </div>
+        )}
 
         <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-border p-4 text-sm">
           <input
