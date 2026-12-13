@@ -138,6 +138,19 @@ const BLOCKED_TRACK_IDS = new Set(['6addbec396cb6a05e3141c27']);
 
 const normGenre = (g) => (g || '').toString().trim().toLowerCase();
 
+// VILLANCICOS: las canciones navideñas (género con «navid», «villanc» o «christmas») suenan solo
+// en la franja de mañana (Pop Rock, 05-10 h, hora de cada zona) del 1 de diciembre al 6 de enero.
+// Fuera de esas fechas no suenan.
+const XMAS_RE = /navid|villanc|christmas|xmas/i;
+const isXmas = (t) => XMAS_RE.test(String((t && t.genre) || ''));
+function xmasSeason(nowMs) {
+  const p = {};
+  for (const part of new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', month: 'numeric', day: 'numeric' }).formatToParts(new Date(nowMs))) p[part.type] = part.value;
+  const m = +p.month;
+  const d = +p.day;
+  return m === 12 || (m === 1 && d <= 6);
+}
+
 // ESTILOS DE NOCHE: rock, hard rock, metal, punk, grunge… (el pop rock NO cuenta: sigue en su franja de
 // mañana) y las canciones en otros idiomas solo suenan en las franjas de noche (Todo SONORIA, 20-02 h).
 const isHeavy = (t) => {
@@ -201,11 +214,16 @@ function maybeSpot(last, lastSpot) {
   };
 }
 
-function slotLists(list) {
+function slotLists(full) {
+  const xmas = full.filter(isXmas);
+  const season = xmasSeason(Date.now());
+  // Sin villancicos en el resto de franjas (salvo que no hubiera otra cosa).
+  const list = xmas.length && xmas.length < full.length ? full.filter((t) => !isXmas(t)) : full;
   const dayOnly = list.filter((t) => !isNightOnly(t));
   const electronic = dayOnly.filter((t) => ELECTRONIC_GENRES.has(normGenre(t.genre)));
   const latino = dayOnly.filter((t) => LATINO_GENRES.has(normGenre(t.genre)));
-  const poprock = dayOnly.filter((t) => POPROCK_GENRES.has(normGenre(t.genre)));
+  const poprockOnly = dayOnly.filter((t) => POPROCK_GENRES.has(normGenre(t.genre)));
+  const poprock = season ? [...poprockOnly, ...xmas] : poprockOnly;
   const baladas = dayOnly.filter((t) => BALADAS_GENRES.has(normGenre(t.genre)));
   const idiomas = list.filter((t) => normGenre(t.language) === 'otros idiomas');
   // Las canciones en otros idiomas suenan solo en su franja: no entran en el Top Sonoria

@@ -199,15 +199,34 @@ const createdMs = (t) => {
 
 const normGenre = (g) => (g || '').toString().trim().toLowerCase();
 
+// VILLANCICOS: las canciones navideñas (género con «navid», «villanc» o «christmas») suenan solo
+// en la franja de mañana (Pop Rock, 05-10 h, hora de cada zona) del 1 de diciembre al 6 de enero.
+// Fuera de esas fechas no suenan.
+const XMAS_RE = /navid|villanc|christmas|xmas/i;
+const isXmas = (t) => XMAS_RE.test(String((t && t.genre) || ''));
+function xmasSeason(nowMs) {
+  const p = {};
+  for (const part of new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', month: 'numeric', day: 'numeric' }).formatToParts(new Date(nowMs))) p[part.type] = part.value;
+  const m = +p.month;
+  const d = +p.day;
+  return m === 12 || (m === 1 && d <= 6);
+}
+
 // Listas de canciones de cada franja (memoizadas por catálogo). Si una franja
 // se queda sin canciones de su estilo, suena todo el catálogo en lugar de silencio.
 const slotMemo = new WeakMap();
 function slotLists(list) {
   let memo = slotMemo.get(list);
   if (memo) return memo;
+  const full = list;
+  const xmas = full.filter(isXmas);
+  const season = xmasSeason(Date.now());
+  // Sin villancicos en el resto de franjas (salvo que no hubiera otra cosa).
+  list = xmas.length && xmas.length < full.length ? full.filter((t) => !isXmas(t)) : full;
   const electronic = list.filter((t) => ELECTRONIC_GENRES.has(normGenre(t.genre)));
   const latino = list.filter((t) => LATINO_GENRES.has(normGenre(t.genre)));
-  const poprock = list.filter((t) => POPROCK_GENRES.has(normGenre(t.genre)));
+  const poprockOnly = list.filter((t) => POPROCK_GENRES.has(normGenre(t.genre)));
+  const poprock = season ? [...poprockOnly, ...xmas] : poprockOnly;
   const baladas = list.filter((t) => BALADAS_GENRES.has(normGenre(t.genre)));
   const idiomas = list.filter((t) => normGenre(t.language) === 'otros idiomas');
   // Otros idiomas suena solo en su franja: no entra en el Top Sonoria (salvo que no haya otras).
@@ -229,7 +248,7 @@ function slotLists(list) {
     top,
     rest,
   };
-  slotMemo.set(list, memo);
+  slotMemo.set(full, memo);
   return memo;
 }
 
