@@ -2,7 +2,7 @@
 // No pasa por Base44, así que no gasta créditos de integración.
 // El "cloud name" y el preset sin firma son públicos por diseño (como una dirección
 // de buzón): el preset solo admite audio e imágenes en la carpeta de la radio.
-export const CLOUDINARY_CLOUD = '';
+export const CLOUDINARY_CLOUD = 'uvuepfi7';
 export const CLOUDINARY_PRESET = 'sonoria';
 
 export const MAX_AUDIO_MB = 25;
