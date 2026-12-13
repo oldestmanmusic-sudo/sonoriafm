@@ -7,7 +7,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 //
 // Uso: POST/GET .../functions/radioNow   (opcional: { "count": 12, "at": 1700000000000, "backMs": 0 })
 //   count  -> cuántas canciones devolver (1-60, por defecto 12)
-//   at     -> instante a partir del cual se devuelve (por defecto, ahora)
+//   at     -> instante a partir del cual se devuelve (por defecto, ahora; como mucho, 30 min adelante)
 //   zone   -> zona de emisión: eu (por defecto), sa, co o mx (parrilla en la hora local de cada una)
 //   backMs -> empezar esos ms ANTES de "at" (la web pide algo de historial para no perder la actual)
 // Respuesta: { serverTime, tracks: [{ id, kind, title, artist, genre, language, audio_url,
@@ -15,6 +15,9 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 // Hay que reproducirla desde (serverTime - startsAt) ms.
 
 const MIN_AHEAD_MS = 8 * 60 * 1000;
+// Nadie puede pedir la parrilla con una fecha muy lejana: así una llamada externa no obliga a
+// regenerar la cola una y otra vez.
+const MAX_AHEAD_MS = 30 * 60 * 1000;
 const toList = (r) => (Array.isArray(r) ? r : (r?.items ?? []));
 
 const ZONE_KEYS = ['eu', 'sa', 'co', 'mx'];
@@ -39,14 +42,14 @@ export default async function(req) {
     const count = Math.max(1, Math.min(60, parseInt(params.count, 10) || 12));
     const at = Number(params.at);
     const backMs = Math.max(0, Number(params.backMs) || 0);
-    const t = (Number.isFinite(at) && at > 0 ? at : Date.now()) - backMs;
+    const t = Math.min(Number.isFinite(at) && at > 0 ? at : Date.now(), Date.now() + MAX_AHEAD_MS) - backMs;
     const db = base44.asServiceRole.entities;
     const zone = ZONE_KEYS.includes(params.zone) ? params.zone : 'eu';
 
     let queue = await loadQueue(db, zone);
     let last = queue[queue.length - 1];
     // Si la cola se queda corta (la tarea programada no ha corrido), se rellena aquí mismo.
-    if (!last || last.ends_at < Math.max(t, Date.now()) + MIN_AHEAD_MS) {
+    if (!last || last.ends_at < Date.now() + MIN_AHEAD_MS) {
       try {
         await base44.asServiceRole.functions.invoke('radioQueue', { zone, k: Deno.env.get('RADIO_INTERNAL_KEY') || '' });
         queue = await loadQueue(db, zone);

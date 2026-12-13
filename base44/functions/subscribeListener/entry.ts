@@ -3,7 +3,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 // Guarda el correo que un oyente deja voluntariamente después de votar (casilla de consentimiento marcada).
 // Doble opt-in: el alta queda «pendiente» y solo se activa cuando la persona confirma desde su propio
 // buzón (función confirmarSuscripcion). Así nadie puede apuntar a un tercero a la lista.
-const MAX_NET_DAY = 5; // altas por conexión y día
+const MAX_NET_DAY = 2; // altas por conexión y día
 const MAX_DAY = 200; // altas totales por día
 
 // La misma frase que ve el oyente (src/lib/consent.js).
