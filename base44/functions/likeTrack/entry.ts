@@ -8,7 +8,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 //
 // Topes para votos sin cuenta (frenan a quien borra el código para votar muchas veces). No se guarda
 // la IP: solo un resumen cifrado que cambia cada día y no permite recuperarla.
-const MAX_NET_TRACK_DAY = 3; // misma conexión, misma canción, mismo día (una familia, p. ej.)
+const MAX_NET_TRACK_DAY = 1; // misma conexión, misma canción, mismo día (13-12-2026: antes 3)
 const MAX_NET_DAY = 30; // misma conexión, mismo día, todas las canciones
 const MAX_ANON_TRACK_DAY = 40; // todos los votos sin cuenta de una canción en un día
 const MAX_ANON_TRACK_DAY_NO_NET = 8; // igual, pero si no se puede calcular la conexión (tope estricto)
