@@ -5,7 +5,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 //
 // Topes sin cuenta (frenan a quien borra el código para repetir). No se guarda la IP: solo un
 // resumen cifrado distinto cada día, que se vacía en cuanto pasa ese día.
-const MAX_NET_ARTIST_DAY = 3; // misma conexión, mismo artista, mismo día (una familia, p. ej.)
+const MAX_NET_ARTIST_DAY = 1; // misma conexión, mismo artista, mismo día (13-12-2026: antes 3)
 const MAX_NET_DAY = 30; // misma conexión, mismo día, todos los artistas
 const MAX_ANON_ARTIST_DAY = 40; // todos los corazones sin cuenta de un artista en un día
 
