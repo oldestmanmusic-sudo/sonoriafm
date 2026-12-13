@@ -10,7 +10,7 @@ const isArtist = async () => {
   if (!(await base44.auth.isAuthenticated())) return false;
   const me = await base44.auth.me();
   const { items } = await base44.entities.Submission.filter(
-    { created_by_id: me.id },
+    { $or: [{ created_by_id: me.id }, { email: me.email }] },
     { sort: '-created_date', limit: 100 }
   );
   if (me.role !== 'admin') return items.length > 0;

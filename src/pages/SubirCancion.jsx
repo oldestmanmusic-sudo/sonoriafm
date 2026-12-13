@@ -50,7 +50,7 @@ export default function SubirCancion() {
         if (!ok) { if (active) setView('anon'); return; }
         const me = await base44.auth.me();
         const { items } = await base44.entities.Submission.filter(
-          { created_by_id: me.id },
+          { $or: [{ created_by_id: me.id }, { email: me.email }] },
           { sort: '-created_date', limit: 1 }
         );
         if (!active) return;
@@ -126,7 +126,7 @@ export default function SubirCancion() {
           return;
         }
         const { items: mine } = await base44.entities.Submission.filter(
-          { created_by_id: user.id },
+          { $or: [{ created_by_id: user.id }, { email: user.email }] },
           { limit: 500, fields: ['song_title', 'status', 'audio_link'] }
         );
         if (mine.some((s) => s.status !== 'rejected' && s.audio_link && normalizeTrackTitle(s.song_title) === wanted)) {

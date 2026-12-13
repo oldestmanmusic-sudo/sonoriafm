@@ -37,7 +37,7 @@ export default function ClaimPendingSubmission() {
         if (items.length) {
           const me = await base44.auth.me();
           const { items: mine } = await base44.entities.Submission.filter(
-            { created_by_id: me.id },
+            { $or: [{ created_by_id: me.id }, { email: me.email }] },
             { limit: 200, fields: ['song_title'] }
           );
           const have = new Set(mine.map((s) => normalizeTrackTitle(s.song_title)));

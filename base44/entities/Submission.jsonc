@@ -18,14 +18,14 @@
     },
     "genre_other": {
       "type": "string",
-      "description": "G\u00e9nero escrito por el artista cuando elige Otros."
+      "description": "Género escrito por el artista cuando elige Otros."
     },
     "audio_link": {
       "type": "string"
     },
     "song_page_url": {
       "type": "string",
-      "description": "Enlace p\u00fablico de la canci\u00f3n en Suno, Udio u otra plataforma (de ah\u00ed salen el audio y la portada)."
+      "description": "Enlace público de la canción en Suno, Udio u otra plataforma (de ahí salen el audio y la portada)."
     },
     "audio_file_uri": {
       "type": "string"
@@ -61,7 +61,7 @@
     "terms_accepted": {
       "type": "boolean",
       "default": false,
-      "description": "El remitente acept\u00f3 los T\u00e9rminos y Condiciones (cesi\u00f3n de derechos, renuncia de reclamaciones y tratamiento de datos)."
+      "description": "El remitente aceptó los Términos y Condiciones (cesión de derechos, renuncia de reclamaciones y tratamiento de datos)."
     },
     "terms_accepted_at": {
       "type": "string",
@@ -86,11 +86,11 @@
     "language": {
       "type": "string",
       "enum": [
-        "Espa\u00f1ol",
+        "Español",
         "Otros idiomas"
       ],
-      "default": "Espa\u00f1ol",
-      "description": "Idioma de la canci\u00f3n"
+      "default": "Español",
+      "description": "Idioma de la canción"
     }
   },
   "required": [
@@ -107,6 +107,9 @@
       "$or": [
         {
           "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.email": "{{user.email}}"
         },
         {
           "user_condition": {
