@@ -58,7 +58,7 @@ export async function resolveSongLink(input) {
   }
   if (AUDIO_EXT.test(u.pathname)) {
     const isUdio = host === 'udio.com' || host.endsWith('.udio.com');
-    return { platform: isSuno ? 'Suno' : isUdio ? 'Udio' : 'Otra', page_url: u.href, audio_url: u.href, cover_url: '', title: '' };
+    return { platform: isSuno ? 'Suno' : isUdio ? 'Udio' : 'Otra', page_url: u.href, audio_url: u.href, cover_url: '', title: '', direct: true };
   }
 
   let data;
@@ -125,6 +125,14 @@ export default function SongLinkField({ value, onChange, id = 'song_link', compa
         if (alt.ok) { data = { ...data, audio_url: data.fallback_audio_url }; probe = alt; }
       }
       delete data.fallback_audio_url;
+      // Si el audio de Suno no carga en este móvil (p. ej. un iPhone antiguo que no
+      // reproduce su formato), dejamos seguir: el equipo lo escucha antes de aprobar.
+      if (!probe.ok && data.platform === 'Suno' && !data.direct) {
+        lastChecked.current = url;
+        onChange({ ...data, duration: '', unchecked: true });
+        setState('ok');
+        return;
+      }
       if (!probe.ok) {
         throw new Error('Hemos encontrado la canción, pero el audio no se puede reproducir. Comprueba que es pública e inténtalo de nuevo.');
       }
@@ -187,7 +195,11 @@ export default function SongLinkField({ value, onChange, id = 'song_link', compa
               {value.duration && <span className="font-normal text-muted-foreground">· {value.duration}</span>}
             </p>
             {value.title && <p className="truncate text-sm">{value.title}</p>}
-            <audio controls preload="none" src={value.audio_url} className="mt-2 w-full" />
+            {value.unchecked ? (
+              <p className="mt-1 text-xs text-muted-foreground">No hemos podido reproducirla en este dispositivo; la escucharemos al revisarla.</p>
+            ) : (
+              <audio controls preload="none" src={value.audio_url} className="mt-2 w-full" />
+            )}
           </div>
         </div>
       )}
