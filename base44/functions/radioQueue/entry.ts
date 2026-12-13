@@ -139,7 +139,7 @@ const BLOCKED_TRACK_IDS = new Set(['6addbec396cb6a05e3141c27']);
 const normGenre = (g) => (g || '').toString().trim().toLowerCase();
 
 // VILLANCICOS: las canciones navideñas (género con «navid», «villanc» o «christmas») suenan solo
-// en la franja de mañana (Pop Rock, 05-10 h, hora de cada zona) del 1 de diciembre al 6 de enero.
+// desde las 10 de la mañana en el Top Sonoria (10-16 h, hora de cada zona) del 1 de diciembre al 6 de enero.
 // Fuera de esas fechas no suenan.
 const XMAS_RE = /navid|villanc|christmas|xmas/i;
 const isXmas = (t) => XMAS_RE.test(String((t && t.genre) || ''));
@@ -223,7 +223,7 @@ function slotLists(full) {
   const electronic = dayOnly.filter((t) => ELECTRONIC_GENRES.has(normGenre(t.genre)));
   const latino = dayOnly.filter((t) => LATINO_GENRES.has(normGenre(t.genre)));
   const poprockOnly = dayOnly.filter((t) => POPROCK_GENRES.has(normGenre(t.genre)));
-  const poprock = season ? [...poprockOnly, ...xmas] : poprockOnly;
+  const poprock = poprockOnly;
   const baladas = dayOnly.filter((t) => BALADAS_GENRES.has(normGenre(t.genre)));
   const idiomas = list.filter((t) => normGenre(t.language) === 'otros idiomas');
   // Las canciones en otros idiomas suenan solo en su franja: no entran en el Top Sonoria
@@ -261,8 +261,9 @@ function slotLists(full) {
     idiomas: weighted(idiomas),
     // Todo SONORIA (22-24 h): todo el catálogo, incluidas las canciones en otros idiomas (inglés).
     todo: weighted(list),
-    top: weighted(dayTop.length ? dayTop : top),
-    rest: dayTop.length ? dayRest : rest,
+    // Villancicos en temporada: entran en todas las vueltas del Top Sonoria (10-16 h).
+    top: [...weighted(dayTop.length ? dayTop : top), ...(season ? weighted(xmas) : [])],
+    rest: [...(dayTop.length ? dayRest : rest), ...(season ? xmas : [])],
   };
 }
 
