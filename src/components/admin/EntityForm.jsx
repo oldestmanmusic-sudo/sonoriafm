@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { uploadToCloudinary } from '@/lib/cloudinary';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -10,7 +11,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { base44 } from '@/api/base44Client';
 import { Loader2 } from 'lucide-react';
 
 function toInputValue(field, value) {
@@ -45,8 +45,8 @@ export default function EntityForm({ fields, initialValues = {}, onSubmit, onCan
     setUploading(true);
     setError('');
     try {
-      const res = await base44.integrations.Core.UploadPublicFile({ file });
-      set(name, res.file_url);
+      // Las imágenes van a Cloudinary: no gasta créditos de Base44.
+      set(name, await uploadToCloudinary(file, 'image'));
     } catch {
       setError('No se pudo subir la imagen. Inténtalo de nuevo.');
     } finally {

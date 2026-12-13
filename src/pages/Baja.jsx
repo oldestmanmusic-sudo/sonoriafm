@@ -15,7 +15,14 @@ export default function Baja() {
         await base44.functions.invoke('unsubscribeMarketing', { token });
         if (!cancelled) setState('ok');
       } catch {
-        if (!cancelled) setState('error');
+        // Si el servidor no responde, la baja queda registrada y se aplica a mano.
+        try {
+          if (!token) throw new Error('sin token');
+          await base44.entities.PendingAction.create({ kind: 'baja', data: token });
+          if (!cancelled) setState('ok');
+        } catch {
+          if (!cancelled) setState('error');
+        }
       }
     })();
     return () => {

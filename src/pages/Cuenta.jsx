@@ -32,11 +32,18 @@ export default function Cuenta() {
       await base44.functions.invoke('deleteMyAccount', {});
       await base44.auth.logout('/');
     } catch (e) {
-      setError(
-        String(e?.message || '').includes('owner')
-          ? 'El propietario de la app no puede eliminar su propia cuenta.'
-          : 'No se pudo eliminar la cuenta. Inténtalo de nuevo.'
-      );
+      if (String(e?.message || '').includes('owner')) {
+        setError('El propietario de la app no puede eliminar su propia cuenta.');
+        setDeleting(false);
+        return;
+      }
+      // Servidor sin respuesta: la solicitud queda registrada y se elimina la cuenta a mano en pocos días.
+      try {
+        await base44.entities.PendingAction.create({ kind: 'borrar_cuenta', email: user?.email || '', data: user?.id || '' });
+        setError('Hemos recibido tu solicitud: tu cuenta y tus datos se eliminarán en los próximos días. Te avisaremos por correo.');
+      } catch {
+        setError('No se pudo eliminar la cuenta. Inténtalo de nuevo o escríbenos a sonoriafm@gmail.com.');
+      }
       setDeleting(false);
     }
   };

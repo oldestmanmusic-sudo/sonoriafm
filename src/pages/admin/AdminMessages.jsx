@@ -69,8 +69,17 @@ export default function AdminMessages() {
     if (!replyText.trim()) return;
     setReplyBusy(true);
     try {
-      const res = await base44.functions.invoke('sendContactReply', { message_id: m.id, reply: replyText.trim() });
-      if (res.data?.ok) {
+      let ok = false;
+      try {
+        const res = await base44.functions.invoke('sendContactReply', { message_id: m.id, reply: replyText.trim() });
+        ok = !!res.data?.ok;
+      } catch {
+        // Servidor sin respuesta: se abre el correo con la respuesta ya escrita para enviarla a mano.
+        const subject = encodeURIComponent(`Re: ${m.subject || 'Tu mensaje a SONORIA FM'}`);
+        window.location.href = `mailto:${m.email}?subject=${subject}&body=${encodeURIComponent(replyText.trim())}`;
+        ok = true;
+      }
+      if (ok) {
         setReplyDone((prev) => ({ ...prev, [m.id]: true }));
         setReplyFor(null);
         setReplyText('');

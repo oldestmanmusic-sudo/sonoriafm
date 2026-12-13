@@ -1,0 +1,21 @@
+{
+  "name": "PendingAction",
+  "type": "object",
+  "description": "Peticiones guardadas cuando el servidor no responde (bajas de correo, altas de correo tras votar, borrado de cuenta). Se procesan a mano y se marcan como procesadas.",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": ["baja", "suscripcion", "borrar_cuenta"]
+    },
+    "email": { "type": "string" },
+    "data": { "type": "string", "description": "Datos de la petición (texto o JSON)." },
+    "processed": { "type": "boolean", "default": false }
+  },
+  "required": ["kind"],
+  "rls": {
+    "create": {},
+    "read": { "user_condition": { "role": "admin" } },
+    "update": { "user_condition": { "role": "admin" } },
+    "delete": { "user_condition": { "role": "admin" } }
+  }
+}

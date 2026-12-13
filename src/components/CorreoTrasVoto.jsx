@@ -57,6 +57,19 @@ export default function CorreoTrasVoto() {
       toast({ title: 'Correo guardado', description: '¡Gracias por escuchar SONORIA FM!', duration: 5000 });
     } catch (err) {
       const status = err?.response?.status ?? err?.status;
+      if (status !== 400 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        // Servidor sin respuesta: el alta queda registrada (con el texto aceptado) y se aplica a mano.
+        try {
+          await base44.entities.PendingAction.create({
+            kind: 'suscripcion',
+            email: email.trim().toLowerCase(),
+            data: JSON.stringify({ consent_text: CONSENT_TEXT, consent_at: new Date().toISOString(), did: vote.did, trackId: vote.trackId }),
+          });
+          setVote(null);
+          toast({ title: 'Correo guardado', description: '¡Gracias por escuchar SONORIA FM!', duration: 5000 });
+          return;
+        } catch { /* sigue al mensaje de error */ }
+      }
       setError(status === 400 ? 'Revisa tu correo.' : 'No se ha podido guardar. Prueba más tarde.');
     } finally {
       setSending(false);
