@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { LANGUAGES } from '@/lib/brand';
 import SongLinkField from '@/components/SongLinkField';
-import { safeAudioUrl } from '@/lib/trackUtils';
+import { uploadToCloudinary, checkAudioFile, checkImageFile, MAX_AUDIO_MB } from '@/lib/cloudinary';
 import { useGenreOptions, resolveGenre } from '@/lib/useGenres';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,9 +20,8 @@ import { Mail, Loader2, Send, CheckCircle2 } from 'lucide-react';
 
 const Req = () => <span className="text-primary">*</span>;
 const PENDING_KEY = 'sonoria_pending_submission';
-// La canción se envía con su enlace de Suno, Udio, etc. (no se suben archivos):
-// el audio y la portada se leen de ese enlace.
-const isImageLink = (v) => !!safeAudioUrl(v) && /^https:/i.test(safeAudioUrl(v));
+// El enlace de Suno/Udio prueba que la canción está hecha con IA; el MP3 y las
+// imágenes se suben a Cloudinary desde el navegador (no gasta créditos de Base44).
 // Token del navegador: enlaza el envío anónimo con la cuenta que se cree después.
 const readToken = () => { try { return localStorage.getItem(PENDING_KEY) || ''; } catch { return ''; } };
 const saveToken = (v) => { try { localStorage.setItem(PENDING_KEY, v); } catch { /* sin almacenamiento */ } };
@@ -55,8 +54,10 @@ export default function EnviarCancion() {
     lyrics: '',
   });
   const [song, setSong] = useState(null);
-  const [coverLink, setCoverLink] = useState('');
-  const [artistImageLink, setArtistImageLink] = useState('');
+  const [file, setFile] = useState(null);
+  const [coverFile, setCoverFile] = useState(null);
+  const [artistImageFile, setArtistImageFile] = useState(null);
+  const [progress, setProgress] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -83,7 +84,8 @@ export default function EnviarCancion() {
     if (form.genre === 'Otros' && !form.genre_other.trim()) missing.push('qué género o tipo de música es');
     if (!form.language) missing.push('idioma');
     if (!song) missing.push('enlace de la canción (pulsa «Comprobar»)');
-    if (song && !song.cover_url && !coverLink.trim()) missing.push('enlace de la carátula');
+    if (!file) missing.push('archivo MP3 de la canción');
+    if (song && !song.cover_url && !coverFile) missing.push('carátula de la canción');
     if (!form.description.trim()) missing.push('presentación de la canción');
     if (!form.lyrics.trim()) missing.push('letra');
     if (missing.length) {
@@ -95,12 +97,9 @@ export default function EnviarCancion() {
       setError('Introduce un email válido para que podamos contactarte.');
       return;
     }
-    if (coverLink.trim() && !isImageLink(coverLink)) {
-      setError('El enlace de la carátula no es válido (debe empezar por https://).');
-      return;
-    }
-    if (artistImageLink.trim() && !isImageLink(artistImageLink)) {
-      setError('El enlace de tu foto no es válido (debe empezar por https://).');
+    const fileError = checkAudioFile(file) || checkImageFile(coverFile, 'La carátula') || checkImageFile(artistImageFile, 'Tu foto');
+    if (fileError) {
+      setError(fileError);
       return;
     }
     if (!confirmed) {
@@ -130,9 +129,20 @@ export default function EnviarCancion() {
     setSubmitting(true);
     setError('');
     try {
-      // Nada se sube: audio y portada son los de la plataforma donde se creó.
-      const coverUrl = song.cover_url || safeAudioUrl(coverLink) || '';
-      const imageUrl = safeAudioUrl(artistImageLink) || coverUrl;
+      let audioUrl = '';
+      let coverUrl = song.cover_url || '';
+      let imageUrl = '';
+      try {
+        audioUrl = await uploadToCloudinary(file, 'audio', (p) => setProgress(`Subiendo canción… ${p}%`));
+        if (coverFile) { setProgress('Subiendo carátula…'); coverUrl = await uploadToCloudinary(coverFile, 'image'); }
+        if (artistImageFile) { setProgress('Subiendo tu foto…'); imageUrl = await uploadToCloudinary(artistImageFile, 'image'); }
+      } catch (err) {
+        setError(err?.message || 'No se pudo subir el archivo. Inténtalo de nuevo.');
+        return;
+      } finally {
+        setProgress('');
+      }
+      imageUrl = imageUrl || coverUrl;
 
       const payload = {
         artist_name: form.artist_name.trim(),
@@ -140,7 +150,7 @@ export default function EnviarCancion() {
         song_title: form.song_title.trim(),
         ...resolveGenre(form.genre, form.genre_other),
         language: form.language,
-        audio_link: song.audio_url,
+        audio_link: audioUrl,
         song_page_url: song.page_url,
         cover_url: coverUrl,
         artist_image_url: imageUrl,
@@ -245,10 +255,11 @@ export default function EnviarCancion() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="artist_image">Enlace a tu foto de artista (opcional)</Label>
-          <Input id="artist_image" type="url" inputMode="url" value={artistImageLink} onChange={(e) => setArtistImageLink(e.target.value)} placeholder="https://… (si lo dejas vacío, usamos la portada de tu canción)" />
-          {isImageLink(artistImageLink) && (
-            <img src={safeAudioUrl(artistImageLink)} alt="Imagen del artista" className="h-24 w-24 rounded-xl object-cover" />
+          <Label htmlFor="artist_image">Tu foto de artista (opcional)</Label>
+          <Input id="artist_image" type="file" accept="image/*" onChange={(e) => setArtistImageFile(e.target.files?.[0] ?? null)} />
+          <p className="text-xs text-muted-foreground">Si no pones ninguna, usaremos la portada de tu canción.</p>
+          {artistImageFile && (
+            <img src={URL.createObjectURL(artistImageFile)} alt="Imagen del artista" className="h-24 w-24 rounded-xl object-cover" />
           )}
         </div>
 
@@ -301,12 +312,19 @@ export default function EnviarCancion() {
 
         <SongLinkField value={song} onChange={setSong} />
 
+        <div className="space-y-2">
+          <Label htmlFor="audio_file">Archivo de la canción (MP3 o WAV, máx. {MAX_AUDIO_MB} MB) <Req /></Label>
+          <Input id="audio_file" type="file" accept=".mp3,.wav,audio/mpeg,audio/wav" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          <p className="text-xs text-muted-foreground">En Suno: en tu canción pulsa los tres puntos → Descargar → MP3.</p>
+          {file && <p className="text-xs text-muted-foreground">Archivo: {file.name}</p>}
+        </div>
+
         {song && !song.cover_url && (
           <div className="space-y-2">
-            <Label htmlFor="cover">Enlace a la carátula de la canción <Req /></Label>
-            <Input id="cover" type="url" inputMode="url" value={coverLink} onChange={(e) => setCoverLink(e.target.value)} placeholder="https://… (imagen de la portada)" />
-            {isImageLink(coverLink) && (
-              <img src={safeAudioUrl(coverLink)} alt="Carátula" className="h-24 w-24 rounded-xl object-cover" />
+            <Label htmlFor="cover">Carátula de la canción <Req /></Label>
+            <Input id="cover" type="file" accept="image/*" onChange={(e) => setCoverFile(e.target.files?.[0] ?? null)} />
+            {coverFile && (
+              <img src={URL.createObjectURL(coverFile)} alt="Carátula" className="h-24 w-24 rounded-xl object-cover" />
             )}
           </div>
         )}
@@ -364,7 +382,7 @@ export default function EnviarCancion() {
 
         <Button type="submit" disabled={submitting} className="w-full rounded-full">
           {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          {submitting ? 'Enviando…' : 'Enviar canción'}
+          {submitting ? (progress || 'Enviando…') : 'Enviar canción'}
         </Button>
       </form>
 

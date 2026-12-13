@@ -6,7 +6,8 @@ import { cn } from '@/lib/utils';
 import { normalizeTrackTitle, safeAudioUrl } from '@/lib/trackUtils';
 import { registerGenre } from '@/lib/useGenres';
 import { Loader2, Inbox, Check, X, ExternalLink, Sparkles, BadgeCheck } from 'lucide-react';
-import SongLinkField from '@/components/SongLinkField';
+import { SunoPlayer, sunoClipId } from '@/components/SongLinkField';
+import { uploadToCloudinary, checkAudioFile, MAX_AUDIO_MB } from '@/lib/cloudinary';
 
 const TABS = [
   { key: 'pending', label: 'Pendientes' },
@@ -23,26 +24,21 @@ export default function AdminSubmissions() {
   const [aiOpinions, setAiOpinions] = useState({});
   const [aiBusyId, setAiBusyId] = useState(null);
   const [actionError, setActionError] = useState('');
-  const [fixLinks, setFixLinks] = useState({});
-  const [fixBusyId, setFixBusyId] = useState(null);
+  const [fixBusy, setFixBusy] = useState({});
 
-  // Envíos antiguos sin audio: se completan pegando el enlace de Suno, Udio…
-  const saveFix = async (item) => {
-    const song = fixLinks[item.id];
-    if (!song) return;
-    setFixBusyId(item.id);
+  // Envíos sin audio: el equipo sube aquí el MP3 (a Cloudinary, sin créditos de Base44).
+  const uploadFix = async (item, file) => {
+    const bad = checkAudioFile(file);
+    if (bad) { setActionError(bad); return; }
+    setActionError('');
     try {
-      await base44.entities.Submission.update(item.id, {
-        audio_link: song.audio_url,
-        song_page_url: song.page_url,
-        ...(item.cover_url ? {} : { cover_url: song.cover_url || '' }),
-        ...(item.artist_image_url ? {} : { artist_image_url: song.cover_url || '' }),
-        tool: song.platform,
-      });
-      setFixLinks((prev) => { const n = { ...prev }; delete n[item.id]; return n; });
+      const url = await uploadToCloudinary(file, 'audio', (pct) => setFixBusy((prev) => ({ ...prev, [item.id]: `Subiendo… ${pct}%` })));
+      await base44.entities.Submission.update(item.id, { audio_link: url });
       await load();
+    } catch (e) {
+      setActionError(e?.message || 'No se pudo subir el MP3.');
     } finally {
-      setFixBusyId(null);
+      setFixBusy((prev) => { const n = { ...prev }; delete n[item.id]; return n; });
     }
   };
 
@@ -278,21 +274,26 @@ export default function AdminSubmissions() {
                 {s.audio_link && !safeLink && (
                   <p className="mt-3 text-xs font-medium text-destructive">Enlace de audio no válido (no es http/https): bloqueado.</p>
                 )}
+                {sunoClipId(s.song_page_url) && (
+                  <details className="mt-3" open={!audioSrc}>
+                    <summary className="cursor-pointer text-xs font-medium text-muted-foreground">Escuchar en el reproductor de Suno</summary>
+                    <SunoPlayer clipId={sunoClipId(s.song_page_url)} className="mt-2 max-w-xl" />
+                  </details>
+                )}
                 {!audioSrc && !s.audio_link && (
                   <div className="mt-3 space-y-2 rounded-2xl border border-dashed border-border p-3">
                     <p className="text-xs text-muted-foreground">
-                      Sin audio adjunto. Pega aquí el enlace de la canción (Suno, Udio…) para completarlo:
+                      Sin audio para la radio. Sube aquí el MP3 (máx. {MAX_AUDIO_MB} MB) para poder aprobarla:
                     </p>
-                    <SongLinkField
-                      id={`fix_${s.id}`}
-                      compact
-                      value={fixLinks[s.id] || null}
-                      onChange={(v) => setFixLinks((prev) => ({ ...prev, [s.id]: v }))}
-                    />
-                    {fixLinks[s.id] && (
-                      <Button size="sm" className="rounded-full" disabled={fixBusyId === s.id} onClick={() => saveFix(s)}>
-                        {fixBusyId === s.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Guardar enlace
-                      </Button>
+                    {fixBusy[s.id] ? (
+                      <p className="flex items-center gap-2 text-sm"><Loader2 className="h-4 w-4 animate-spin" /> {fixBusy[s.id]}</p>
+                    ) : (
+                      <input
+                        type="file"
+                        accept=".mp3,.wav,audio/mpeg,audio/wav"
+                        className="block w-full text-sm"
+                        onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadFix(s, f); }}
+                      />
                     )}
                   </div>
                 )}
