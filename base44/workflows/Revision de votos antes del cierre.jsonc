@@ -1,0 +1,47 @@
+{
+  "name": "Revisi\u00f3n de votos antes del cierre",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "revision_votos_antes_cierre",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "informe_votos": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "voteWatch",
+            "args": {
+              "mode": "weekly"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Informe completo de votos",
+            "description": "Manda siempre el informe con el TOP con todos los votos y solo con cuentas, antes del cierre del lunes"
+          }
+        }
+      }
+    ]
+  },
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 20 * * 0",
+      "one_time_date": null,
+      "timezone": "Europe/Madrid",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "description": "Los domingos a las 20:00 (Madrid), cuatro horas antes del cierre del TOP, manda el informe completo de votos para decidir si hay que actuar"
+}

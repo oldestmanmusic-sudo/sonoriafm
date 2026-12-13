@@ -1,0 +1,47 @@
+{
+  "name": "Vigilancia diaria de votos",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "vigilancia_diaria_votos",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "vigila_votos": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "voteWatch",
+            "args": {
+              "mode": "daily"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Buscar votos sospechosos",
+            "description": "Analiza los votos de la semana y avisa por correo solo si hay indicios graves; nunca anula votos"
+          }
+        }
+      }
+    ]
+  },
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 21 * * *",
+      "one_time_date": null,
+      "timezone": "Europe/Madrid",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "description": "Cada d\u00eda a las 21:00 (Madrid) revisa los votos de la semana y manda un aviso por correo solo si detecta patrones graves"
+}
