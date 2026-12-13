@@ -3,7 +3,7 @@
 // El "cloud name" y el preset sin firma son públicos por diseño (como una dirección
 // de buzón): el preset solo admite audio e imágenes en la carpeta de la radio.
 export const CLOUDINARY_CLOUD = 'uvuepfi7';
-export const CLOUDINARY_PRESET = 'sonoria';
+export const CLOUDINARY_PRESET = 'Sonoria';
 
 export const MAX_AUDIO_MB = 25;
 export const MAX_IMAGE_MB = 8;
