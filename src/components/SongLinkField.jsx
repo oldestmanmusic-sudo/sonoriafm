@@ -9,9 +9,72 @@ import { Loader2, Link2, CheckCircle2, AlertCircle } from 'lucide-react';
 // comprueba en el navegador que el audio suena. Devuelve con onChange:
 //   { platform, page_url, audio_url, cover_url, title, duration } o null.
 // Nada se sube a la web: no se gasta almacenamiento ni créditos.
-export async function resolveSongLink(url) {
-  const res = await base44.functions.invoke('resolveSongLink', { url });
-  const data = res?.data ?? res;
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+const AUDIO_EXT = /\.(mp3|m4a|wav|ogg|oga|aac|flac)(\?|#|$)/i;
+
+const cleanUrl = (input) => {
+  let raw = String(input || '').trim();
+  const found = raw.match(/https?:\/\/[^\s<>"']+/i); // acepta el texto que copia la app de Suno
+  if (found) raw = found[0];
+  else if (raw && !/^[a-z]+:/i.test(raw)) raw = `https://${raw}`;
+  try {
+    const u = new URL(raw);
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u : null;
+  } catch {
+    return null;
+  }
+};
+
+const loadsImage = (src) => new Promise((resolve) => {
+  const img = new Image();
+  const t = setTimeout(() => resolve(false), 10000);
+  img.onload = () => { clearTimeout(t); resolve(img.naturalWidth > 0); };
+  img.onerror = () => { clearTimeout(t); resolve(false); };
+  img.src = src;
+});
+
+// Primero se intenta en el navegador (gratis, sin servidor): enlaces de canción
+// de Suno (suno.com/song/…) y enlaces directos a un audio. Solo el resto
+// (enlaces cortos, Udio…) se lee en el servidor.
+export async function resolveSongLink(input) {
+  const u = cleanUrl(input);
+  if (!u) throw new Error('Ese enlace no es válido.');
+  const host = u.hostname.toLowerCase().replace(/^www\./, '');
+  const isSuno = host === 'suno.com' || host.endsWith('.suno.com') || host === 'suno.ai' || host.endsWith('.suno.ai');
+  const id = (UUID.exec(u.pathname) || [])[0];
+
+  if (isSuno && id) {
+    const big = `https://cdn2.suno.ai/image_large_${id}.jpeg`;
+    const small = `https://cdn2.suno.ai/image_${id}.jpeg`;
+    const cover = (await loadsImage(big)) ? big : ((await loadsImage(small)) ? small : '');
+    return {
+      platform: 'Suno',
+      page_url: `https://suno.com/song/${id}`,
+      audio_url: `https://d2lwuy8qc234o3.cloudfront.net/1/clip/${id}.m4a`,
+      fallback_audio_url: `https://cdn1.suno.ai/${id}.mp3`,
+      cover_url: cover,
+      title: '',
+    };
+  }
+  if (AUDIO_EXT.test(u.pathname)) {
+    const isUdio = host === 'udio.com' || host.endsWith('.udio.com');
+    return { platform: isSuno ? 'Suno' : isUdio ? 'Udio' : 'Otra', page_url: u.href, audio_url: u.href, cover_url: '', title: '' };
+  }
+
+  let data;
+  try {
+    const res = await base44.functions.invoke('resolveSongLink', { url: u.href });
+    data = res?.data ?? res;
+  } catch (e) {
+    data = e?.response?.data && typeof e.response.data === 'object' ? e.response.data : null;
+    if (!data?.error) {
+      throw new Error(
+        isSuno
+          ? 'Ahora mismo no podemos leer enlaces cortos de Suno. Abre tu enlace en el navegador y copia la dirección completa que aparece arriba (suno.com/song/…).'
+          : 'Ahora mismo solo podemos leer enlaces de canciones de Suno (suno.com/song/…) o enlaces directos a un archivo de audio (.mp3).'
+      );
+    }
+  }
   if (!data || data.error || !data.audio_url) {
     throw new Error(data?.error || 'No hemos podido leer ese enlace.');
   }
@@ -55,8 +118,13 @@ export default function SongLinkField({ value, onChange, id = 'song_link', compa
     setState('checking');
     setError('');
     try {
-      const data = await resolveSongLink(url);
-      const probe = await probeAudio(data.audio_url);
+      let data = await resolveSongLink(url);
+      let probe = await probeAudio(data.audio_url);
+      if (!probe.ok && data.fallback_audio_url) {
+        const alt = await probeAudio(data.fallback_audio_url);
+        if (alt.ok) { data = { ...data, audio_url: data.fallback_audio_url }; probe = alt; }
+      }
+      delete data.fallback_audio_url;
       if (!probe.ok) {
         throw new Error('Hemos encontrado la canción, pero el audio no se puede reproducir. Comprueba que es pública e inténtalo de nuevo.');
       }
@@ -88,7 +156,7 @@ export default function SongLinkField({ value, onChange, id = 'song_link', compa
             if (state === 'ok' && e.target.value.trim() !== lastChecked.current) { setState('idle'); onChange(null); }
           }}
           onBlur={() => { if (text.trim() && text.trim() !== lastChecked.current && state !== 'checking') check(); }}
-          placeholder="https://suno.com/s/…"
+          placeholder="https://suno.com/song/…"
         />
         <Button type="button" variant="outline" className="shrink-0 rounded-full" onClick={check} disabled={state === 'checking'}>
           {state === 'checking' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />}
@@ -97,8 +165,9 @@ export default function SongLinkField({ value, onChange, id = 'song_link', compa
       </div>
       {!compact && state !== 'ok' && (
         <p className="text-xs text-muted-foreground">
-          En Suno: abre tu canción → <strong>Compartir</strong> → <strong>Copiar enlace</strong>. La canción tiene que ser pública.
-          Leemos de ahí el audio y la portada: no tienes que subir archivos.
+          En Suno: abre tu canción (tiene que ser pública) y copia la dirección completa, la que empieza por{' '}
+          <strong>suno.com/song/…</strong>. Si «Compartir» te da un enlace corto (suno.com/s/…), ábrelo en el navegador y copia la
+          dirección que aparece arriba. Leemos de ahí el audio y la portada: no tienes que subir archivos.
         </p>
       )}
       {state === 'error' && (
