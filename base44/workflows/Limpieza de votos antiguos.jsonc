@@ -1,0 +1,45 @@
+{
+  "name": "Limpieza de votos antiguos",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "limpieza_votos_antiguos",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "limpia_votos": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "cleanupVotes",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Borrar votos de semanas anteriores",
+            "description": "Borra de una vez los votos que el cierre semanal haya dejado sin borrar"
+          }
+        }
+      }
+    ]
+  },
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "20 0 * * 1",
+      "one_time_date": null,
+      "timezone": "Europe/Madrid",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "description": "Los lunes a las 00:20 (hora de Madrid), despu\u00e9s del cierre del TOP, borra los votos de semanas anteriores que hayan quedado"
+}
