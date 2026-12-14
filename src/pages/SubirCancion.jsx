@@ -296,9 +296,9 @@ export default function SubirCancion() {
           {audioFile && <p className="text-xs text-muted-foreground">Archivo: {audioFile.name}</p>}
         </div>
 
-        {song && !song.cover_url && (
+        {song && (
           <div className="space-y-2">
-            <Label htmlFor="cover">Imagen de portada <Req /></Label>
+            <Label htmlFor="cover">{song.cover_url ? '¿No es tu carátula? Sube la tuya (opcional)' : <>Carátula de la canción <span className="text-primary">*</span></>}</Label>
             <Input id="cover" type="file" accept="image/*" onChange={(e) => setCoverFile(e.target.files?.[0] ?? null)} />
             {coverFile && <img src={URL.createObjectURL(coverFile)} alt="Portada" className="h-24 w-24 rounded-xl object-cover" />}
           </div>

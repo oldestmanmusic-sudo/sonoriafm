@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -41,6 +42,16 @@ export const sunoClipId = (pageUrl) => {
   return (UUID.exec(u.pathname) || [])[0] || '';
 };
 
+// La carátula propia del artista solo aparece en la página de Suno (la lee el servidor).
+const sunoPageCover = async (id) => {
+  try {
+    const res = await base44.functions.invoke('sunoCover', { clip_id: id });
+    return res?.data?.cover_url || '';
+  } catch {
+    return '';
+  }
+};
+
 export async function readSongLink(input) {
   const u = cleanUrl(input);
   if (!u) throw new Error('Ese enlace no es válido.');
@@ -57,7 +68,9 @@ export async function readSongLink(input) {
     }
     const big = `https://cdn2.suno.ai/image_large_${id}.jpeg`;
     const small = `https://cdn2.suno.ai/image_${id}.jpeg`;
-    const cover = (await loadsImage(big)) ? big : ((await loadsImage(small)) ? small : '');
+    const own = await sunoPageCover(id);
+    const cover = own && (await loadsImage(own)) ? own
+      : (await loadsImage(big)) ? big : ((await loadsImage(small)) ? small : '');
     return { platform: 'Suno', page_url: `https://suno.com/song/${id}`, clip_id: id, cover_url: cover };
   }
   if (isUdio) {
