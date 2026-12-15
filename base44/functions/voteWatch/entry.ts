@@ -25,6 +25,12 @@ const T = {
   ANON_MIN_VOTES: 8,
   NEW_ACCOUNT_MS: 48 * 3600_000,
   NEW_ACCOUNT_VOTES: 5,
+  QUICK_VOTE_MS: 10 * 60_000, // primer voto a menos de 10 min de crear la cuenta
+  SESSION_GAP_MS: 10 * 60_000, // pausa que separa dos tandas de votos de una persona
+  RELAY_MIN_TRACKS: 3, // canciones por tanda para contar en un relevo
+  RELAY_GAP_MS: 5 * 60_000, // máximo entre que acaba uno y empieza el siguiente
+  RELAY_SIMILAR: 0.4, // parecido entre las canciones de dos tandas seguidas
+  RELAY_MIN_PEOPLE: 3,
 };
 
 const esc = (s) =>
@@ -195,6 +201,57 @@ function analyze({ votes, tracks, users, adminIds = [] }) {
       add(2, 'Cuenta recién creada con muchos votos', `${label(p)}: ${list.length} votos y la cuenta tiene menos de 48 horas.`);
     }
   }
+
+  // 8) Varias cuentas usadas desde el mismo dispositivo
+  for (const [did, list] of groupBy(V.filter((v) => !v.isAnon && v.did), (v) => v.did)) {
+    const accs = [...new Set(list.map((v) => v.user_id))];
+    if (accs.length >= 2) {
+      add(2, 'Varias cuentas votan desde el mismo dispositivo',
+        `${accs.map((u) => label(u)).join(', ')} han votado desde el mismo dispositivo (${short(did)}…), ${list.length} votos en total. ` +
+        'Puede ser un móvil compartido en casa, o una misma persona con varias cuentas.');
+    }
+  }
+
+  // 9) Cuentas que votan en cuanto se crean
+  const quick = [];
+  for (const [p, list] of groupBy(V.filter((v) => !v.isAnon), (v) => v.user_id)) {
+    const u = userById.get(p);
+    const created = u ? ms(u.created_date) : 0;
+    if (created && list[0].t - created >= 0 && list[0].t - created <= T.QUICK_VOTE_MS) quick.push({ p, n: list.length, mins: Math.max(1, Math.round((list[0].t - created) / 60_000)) });
+  }
+  if (quick.length) {
+    add(quick.length >= 2 ? 2 : 1, 'Cuentas que votan nada más crearse',
+      `${quick.map((x) => `${label(x.p)} (${x.n} votos, el primero a los ${x.mins} min de registrarse)`).join('; ')}. ` +
+      'Normal si alguien se registra para votar; raro si se repite muchas veces.');
+  }
+
+  // 10) Relevos: varias personas votan casi las mismas canciones una detrás de otra, sin solaparse
+  const sessions = [];
+  for (const [p, list] of groupBy(V, personOf)) {
+    let cur = null;
+    for (const v of list) {
+      if (cur && v.t - cur.to <= T.SESSION_GAP_MS) { cur.to = v.t; cur.tracks.add(v.track_id); }
+      else { cur = { p, from: v.t, to: v.t, tracks: new Set([v.track_id]) }; sessions.push(cur); }
+    }
+  }
+  const big = sessions.filter((s) => s.tracks.size >= T.RELAY_MIN_TRACKS).sort((a, b) => a.from - b.from);
+  const jac = (a, b) => { let i = 0; for (const x of a) if (b.has(x)) i++; return i / (a.size + b.size - i); };
+  let chain = [];
+  const flush = () => {
+    if (chain.length >= T.RELAY_MIN_PEOPLE) {
+      const common = [...chain[0].tracks].filter((t) => chain.filter((s) => s.tracks.has(t)).length >= Math.ceil(chain.length / 2));
+      add(2, 'Votos en relevo: varias personas, mismas canciones, una detrás de otra',
+        `${chain.length} votantes entre ${hhmm(chain[0].from)} y ${hhmm(chain[chain.length - 1].to)}: ${chain.map((s) => `${label(s.p)} (${s.tracks.size})`).join(' → ')}. ` +
+        `Canciones repetidas: ${common.map(tname).join(', ')}. ` +
+        'Cuando nadie vota a la vez y cada uno empieza justo al acabar el anterior, suele ser una misma persona cambiando de cuenta o de navegador.');
+    }
+  };
+  for (const s of big) {
+    const last = chain[chain.length - 1];
+    if (last && s.p !== last.p && s.from >= last.to && s.from - last.to <= T.RELAY_GAP_MS && jac(s.tracks, last.tracks) >= T.RELAY_SIMILAR) chain.push(s);
+    else { flush(); chain = [s]; }
+  }
+  flush();
 
   alerts.sort((a, b) => b.sev - a.sev);
 
