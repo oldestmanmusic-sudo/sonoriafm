@@ -11,6 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { LANGUAGES } from '@/lib/brand';
 import { useGenreOptions, resolveGenre } from '@/lib/useGenres';
+import { AI_TOOLS } from '@/lib/aiTools';
 import { Loader2, Send, CheckCircle2, UserRound, Upload } from 'lucide-react';
 
 const Req = () => <span className="text-primary">*</span>;
@@ -37,6 +38,9 @@ export default function SubirCancion() {
   const [coverFile, setCoverFile] = useState(null);
   const [progress, setProgress] = useState('');
   const [accepted, setAccepted] = useState(false);
+  const [aiTool, setAiTool] = useState('');
+  const [aiToolOther, setAiToolOther] = useState('');
+  const [aiDeclared, setAiDeclared] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
@@ -79,9 +83,18 @@ export default function SubirCancion() {
     setAudioFile(null);
     setCoverFile(null);
     setAccepted(false);
+    setAiTool('');
+    setAiToolOther('');
+    setAiDeclared(false);
     setError('');
     setSent(false);
     setFormKey((k) => k + 1); // vacía el formulario
+  };
+
+  // La plataforma del enlace ya dice con qué está hecha: se propone y el artista puede cambiarla.
+  const onSong = (s) => {
+    setSong(s);
+    if (s && !aiTool && (s.platform === 'Suno' || s.platform === 'Udio')) setAiTool(s.platform);
   };
 
   const handleSubmit = async (e) => {
@@ -92,6 +105,8 @@ export default function SubirCancion() {
     if (genre === 'Otros' && !genreOther.trim()) missing.push('qué género o tipo de música es');
     if (!language) missing.push('idioma');
     if (!lyrics.trim()) missing.push('letra');
+    if (!aiTool) missing.push('herramienta de IA');
+    if (aiTool === 'Otra' && !aiToolOther.trim()) missing.push('qué herramienta de IA has usado');
     if (!song) missing.push('enlace de la canción (pulsa «Comprobar»)');
     if (!audioFile) missing.push('archivo MP3 de la canción');
     if (song && !song.cover_url && !coverFile) missing.push('imagen de portada');
@@ -102,6 +117,10 @@ export default function SubirCancion() {
     const fileError = checkAudioFile(audioFile) || checkImageFile(coverFile, 'La portada');
     if (fileError) {
       setError(fileError);
+      return;
+    }
+    if (!aiDeclared) {
+      setError('En SONORIA solo emitimos música hecha con IA');
       return;
     }
     if (!accepted) {
@@ -159,7 +178,9 @@ export default function SubirCancion() {
         cover_url: coverUrl,
         artist_image_url: profile.artist_image_url || '',
         artist_bio: profile.artist_bio || '',
-        tool: song.platform,
+        tool: aiTool === 'Otra' ? aiToolOther.trim() : aiTool,
+        ai_declared: true,
+        ai_declared_at: new Date().toISOString(),
         description: story.trim(),
         lyrics: lyrics.trim(),
         confirmed: true,
@@ -287,7 +308,26 @@ export default function SubirCancion() {
           <Textarea id="lyrics" rows={4} required value={lyrics} onChange={(e) => setLyrics(e.target.value)} placeholder="Letra de la canción…" />
         </div>
 
-        <SongLinkField value={song} onChange={setSong} />
+        <SongLinkField value={song} onChange={onSong} />
+
+        <div className="space-y-2">
+          <Label>Herramienta de IA con la que está hecha <Req /></Label>
+          <Select value={aiTool} onValueChange={setAiTool}>
+            <SelectTrigger><SelectValue placeholder="Elige la herramienta" /></SelectTrigger>
+            <SelectContent>
+              {AI_TOOLS.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          {aiTool === 'Otra' && (
+            <Input
+              required
+              value={aiToolOther}
+              onChange={(e) => setAiToolOther(e.target.value)}
+              maxLength={60}
+              placeholder="Escribe qué herramienta has usado"
+            />
+          )}
+        </div>
 
         <div className="space-y-2">
           <Label htmlFor="audio">Archivo de la canción (MP3 o WAV, máx. {MAX_AUDIO_MB} MB) <Req /></Label>
@@ -303,6 +343,19 @@ export default function SubirCancion() {
             {coverFile && <img src={URL.createObjectURL(coverFile)} alt="Portada" className="h-24 w-24 rounded-xl object-cover" />}
           </div>
         )}
+
+        <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-border p-4 text-sm">
+          <input
+            type="checkbox"
+            checked={aiDeclared}
+            onChange={(e) => setAiDeclared(e.target.checked)}
+            className="mt-0.5 h-4 w-4 accent-[hsl(var(--primary))]"
+          />
+          <span>
+            Declaro que esta canción está hecha con inteligencia artificial y que controlo los derechos para emitirla
+            en SONORIA
+          </span>
+        </label>
 
         <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-border p-4 text-sm">
           <input

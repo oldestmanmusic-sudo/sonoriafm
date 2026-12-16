@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { normalizeTrackTitle, safeAudioUrl } from '@/lib/trackUtils';
 import { registerGenre } from '@/lib/useGenres';
-import { Loader2, Inbox, Check, X, ExternalLink, Sparkles, BadgeCheck } from 'lucide-react';
+import { Loader2, Inbox, Check, X, ExternalLink, Sparkles, BadgeCheck, AlertTriangle } from 'lucide-react';
+import { hasDeclaredTool } from '@/lib/aiTools';
 import { SunoPlayer, sunoClipId } from '@/components/SongLinkField';
 import { uploadToCloudinary, checkAudioFile, MAX_AUDIO_MB } from '@/lib/cloudinary';
 
@@ -42,7 +43,7 @@ export default function AdminSubmissions() {
     setMoveBusy(p.id);
     setActionError('');
     try {
-      const FIELDS = ['artist_name','email','song_title','genre','genre_other','language','audio_link','song_page_url','cover_url','artist_image_url','artist_bio','description','tool','lyrics','confirmed','terms_accepted','terms_accepted_at'];
+      const FIELDS = ['artist_name','email','song_title','genre','genre_other','language','audio_link','song_page_url','cover_url','artist_image_url','artist_bio','description','tool','ai_declared','ai_declared_at','lyrics','confirmed','terms_accepted','terms_accepted_at'];
       const fields = Object.fromEntries(FIELDS.map((k) => [k, p[k]]).filter(([, v]) => v !== undefined && v !== null));
       const { items: dup } = await base44.entities.Submission.filter({ email: p.email, song_title: p.song_title }, { limit: 1 });
       if (!dup.length) await base44.entities.Submission.create({ ...fields, confirmed: true });
@@ -199,6 +200,11 @@ export default function AdminSubmissions() {
     }
   };
 
+  // Envíos sin herramienta de IA declarada (o con «Otra» a secas): van primero y en rojo,
+  // para no publicarlos por error sin comprobar que la canción está hecha con IA.
+  const flagged = (items || []).filter((s) => !hasDeclaredTool(s.tool));
+  const ordered = [...flagged, ...(items || []).filter((s) => hasDeclaredTool(s.tool))];
+
   return (
     <div>
       <div className="flex items-center gap-3">
@@ -254,6 +260,17 @@ export default function AdminSubmissions() {
         </div>
       )}
 
+      {flagged.length > 0 && (
+        <div className="mt-5 rounded-2xl border-2 border-destructive bg-destructive/10 p-4">
+          <p className="flex items-center gap-2 font-heading font-bold text-destructive">
+            <AlertTriangle className="h-4 w-4" /> SIN HERRAMIENTA IA - REVISAR ({flagged.length})
+          </p>
+          <p className="mt-1 text-xs font-medium text-destructive">
+            Van primero y separados del resto. No los publiques hasta comprobar con qué herramienta están hechas.
+          </p>
+        </div>
+      )}
+
       <div className="mt-5 space-y-3">
         {items === null ? (
           <div className="flex justify-center py-16">
@@ -266,19 +283,29 @@ export default function AdminSubmissions() {
         ) : (
           <>
           {actionError && <p className="mb-3 text-sm font-medium text-destructive">{actionError}</p>}
-          {items.map((s) => {
+          {ordered.map((s, i) => {
             const safeLink = safeAudioUrl(s.audio_link);
             const audioSrc = audioUrls[s.id] || safeLink || null;
+            const badTool = !hasDeclaredTool(s.tool);
             return (
-              <article key={s.id} className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+              <Fragment key={s.id}>
+              {!badTool && i > 0 && (
+                <p className="pt-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">Resto de envíos</p>
+              )}
+              <article className={cn('rounded-2xl border bg-card p-4 sm:p-5', badTool ? 'border-destructive ring-2 ring-destructive/30' : 'border-border')}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
+                    {badTool && (
+                      <p className="mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-destructive px-3 py-1 text-xs font-bold text-destructive-foreground">
+                        <AlertTriangle className="h-3.5 w-3.5" /> SIN HERRAMIENTA IA - REVISAR
+                      </p>
+                    )}
                     <p className="truncate font-heading text-lg font-bold">{s.song_title}</p>
                     <p className="truncate text-sm text-muted-foreground">
                       {s.artist_name} · {s.email}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {[s.genre_other ? `${s.genre} (género nuevo: se añade a la lista al aprobar)` : s.genre, s.language && `Idioma: ${s.language}`, s.tool && `Herramienta: ${s.tool}`].filter(Boolean).join(' · ')}
+                      {[s.genre_other ? `${s.genre} (género nuevo: se añade a la lista al aprobar)` : s.genre, s.language && `Idioma: ${s.language}`, `Herramienta: ${badTool ? 'sin declarar' : s.tool}`].filter(Boolean).join(' · ')}
                     </p>
                     {s.song_page_url && safeAudioUrl(s.song_page_url) && (
                       <a
@@ -396,6 +423,7 @@ export default function AdminSubmissions() {
                   />
                 </div>
               </article>
+              </Fragment>
             );
           })}
           </>

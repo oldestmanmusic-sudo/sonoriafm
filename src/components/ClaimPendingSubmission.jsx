@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { normalizeTrackTitle } from '@/lib/trackUtils';
 
-const FIELDS = ['artist_name','email','song_title','genre','genre_other','language','audio_link','song_page_url','cover_url','artist_image_url','artist_bio','description','tool','lyrics','confirmed','terms_accepted','terms_accepted_at'];
+const FIELDS = ['artist_name','email','song_title','genre','genre_other','language','audio_link','song_page_url','cover_url','artist_image_url','artist_bio','description','tool','ai_declared','ai_declared_at','lyrics','confirmed','terms_accepted','terms_accepted_at'];
 const PENDING_KEY = 'sonoria_pending_submission';
 const PAYLOAD_KEY = 'sonoria_pending_payload';
 

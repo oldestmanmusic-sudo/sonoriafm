@@ -5,6 +5,7 @@ import { LANGUAGES } from '@/lib/brand';
 import SongLinkField from '@/components/SongLinkField';
 import { uploadToCloudinary, checkAudioFile, checkImageFile, MAX_AUDIO_MB } from '@/lib/cloudinary';
 import { useGenreOptions, resolveGenre } from '@/lib/useGenres';
+import { AI_TOOLS } from '@/lib/aiTools';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -59,6 +60,8 @@ export default function EnviarCancion() {
     artist_bio: '',
     description: '',
     lyrics: '',
+    ai_tool: '',
+    ai_tool_other: '',
   });
   const [song, setSong] = useState(null);
   const [file, setFile] = useState(null);
@@ -66,6 +69,7 @@ export default function EnviarCancion() {
   const [artistImageFile, setArtistImageFile] = useState(null);
   const [progress, setProgress] = useState('');
   const [confirmed, setConfirmed] = useState(false);
+  const [aiDeclared, setAiDeclared] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -74,6 +78,12 @@ export default function EnviarCancion() {
   const { options: genreOptions } = useGenreOptions();
 
   const set = (name, value) => setForm((prev) => ({ ...prev, [name]: value }));
+
+  // La plataforma del enlace ya dice con qué está hecha: se propone y el artista puede cambiarla.
+  const onSong = (s) => {
+    setSong(s);
+    if (s && !form.ai_tool && (s.platform === 'Suno' || s.platform === 'Udio')) set('ai_tool', s.platform);
+  };
 
   const normalizeTitle = (s) =>
     (s || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim();
@@ -95,6 +105,8 @@ export default function EnviarCancion() {
     if (song && !song.cover_url && !coverFile) missing.push('carátula de la canción');
     if (!form.description.trim()) missing.push('presentación de la canción');
     if (!form.lyrics.trim()) missing.push('letra');
+    if (!form.ai_tool) missing.push('herramienta de IA');
+    if (form.ai_tool === 'Otra' && !form.ai_tool_other.trim()) missing.push('qué herramienta de IA has usado');
     if (missing.length) {
       setError(`Todos los campos son obligatorios. Falta: ${missing.join(', ')}.`);
       return;
@@ -107,6 +119,10 @@ export default function EnviarCancion() {
     const fileError = checkAudioFile(file) || checkImageFile(coverFile, 'La carátula') || checkImageFile(artistImageFile, 'Tu foto');
     if (fileError) {
       setError(fileError);
+      return;
+    }
+    if (!aiDeclared) {
+      setError('En SONORIA solo emitimos música hecha con IA');
       return;
     }
     if (!confirmed) {
@@ -162,7 +178,9 @@ export default function EnviarCancion() {
         cover_url: coverUrl,
         artist_image_url: imageUrl,
         artist_bio: form.artist_bio.trim(),
-        tool: song.platform,
+        tool: form.ai_tool === 'Otra' ? form.ai_tool_other.trim() : form.ai_tool,
+        ai_declared: true,
+        ai_declared_at: new Date().toISOString(),
         lyrics: form.lyrics.trim(),
         description: form.description.trim(),
         confirmed: true,
@@ -319,7 +337,26 @@ export default function EnviarCancion() {
           </Select>
         </div>
 
-        <SongLinkField value={song} onChange={setSong} />
+        <SongLinkField value={song} onChange={onSong} />
+
+        <div className="space-y-2">
+          <Label>Herramienta de IA con la que está hecha <Req /></Label>
+          <Select value={form.ai_tool} onValueChange={(v) => set('ai_tool', v)}>
+            <SelectTrigger><SelectValue placeholder="Elige la herramienta" /></SelectTrigger>
+            <SelectContent>
+              {AI_TOOLS.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          {form.ai_tool === 'Otra' && (
+            <Input
+              required
+              value={form.ai_tool_other}
+              onChange={(e) => set('ai_tool_other', e.target.value)}
+              maxLength={60}
+              placeholder="Escribe qué herramienta has usado"
+            />
+          )}
+        </div>
 
         <div className="space-y-2">
           <Label htmlFor="audio_file">Archivo de la canción (MP3 o WAV, máx. {MAX_AUDIO_MB} MB) <Req /></Label>
@@ -354,6 +391,19 @@ export default function EnviarCancion() {
           <Label htmlFor="lyrics">Letra <Req /></Label>
           <Textarea id="lyrics" rows={4} required value={form.lyrics} onChange={(e) => set('lyrics', e.target.value)} placeholder="Letra de la canción…" />
         </div>
+
+        <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-border p-4 text-sm">
+          <input
+            type="checkbox"
+            checked={aiDeclared}
+            onChange={(e) => setAiDeclared(e.target.checked)}
+            className="mt-0.5 h-4 w-4 accent-[hsl(var(--primary))]"
+          />
+          <span>
+            Declaro que esta canción está hecha con inteligencia artificial y que controlo los derechos para emitirla
+            en SONORIA
+          </span>
+        </label>
 
         <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-border p-4 text-sm">
           <input

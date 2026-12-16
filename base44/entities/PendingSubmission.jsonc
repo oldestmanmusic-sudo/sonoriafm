@@ -44,7 +44,17 @@
       "type": "string"
     },
     "tool": {
-      "type": "string"
+      "type": "string",
+      "description": "Herramienta de IA declarada por el artista. Vac\u00edo u \u00abOtra\u00bb = sin declarar."
+    },
+    "ai_declared": {
+      "type": "boolean",
+      "default": false,
+      "description": "Declar\u00f3 que la canci\u00f3n est\u00e1 hecha con inteligencia artificial y que controla los derechos para emitirla."
+    },
+    "ai_declared_at": {
+      "type": "string",
+      "format": "date-time"
     },
     "lyrics": {
       "type": "string"
