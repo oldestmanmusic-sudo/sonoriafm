@@ -11,6 +11,7 @@ import LoveTypeBanner from '@/components/LoveTypeBanner';
 import AppBanner from '@/components/AppBanner';
 import AcademyBanner from '@/components/AcademyBanner';
 import NewsTicker from '@/components/NewsTicker';
+import SeVendeBanner from '@/components/SeVendeBanner';
 import { ArrowRight, Loader2 } from 'lucide-react';
 import { setJsonLd } from '@/lib/seoMeta';
 
@@ -81,6 +82,7 @@ export default function Home() {
 
   return (
     <PullToRefresh onRefresh={refresh}>
+      <SeVendeBanner />
       <NewsTicker />
       <NowPlaying track={nowPlaying} sideLeft={<TopTen tracks={topTen} />} />
 
