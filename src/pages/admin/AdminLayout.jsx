@@ -19,6 +19,7 @@ import {
   Headphones,
   AtSign,
   Music,
+  Wrench,
 } from 'lucide-react';
 
 const NAV = [
@@ -34,6 +35,7 @@ const NAV = [
   { to: '/admin/mensajes', label: 'Mensajes', Icon: Mail },
   { to: '/admin/sugerencias', label: 'Sugerencias', Icon: Lightbulb },
   { to: '/admin/correos', label: 'Correos', Icon: AtSign },
+  { to: '/admin/tareas', label: 'Tareas', Icon: Wrench },
   { to: '/admin/usuarios', label: 'Usuarios', Icon: UserCog },
 ];
 

@@ -46,6 +46,7 @@ const AdminUsers = lazy(() => import('@/pages/admin/AdminUsers'));
 const AdminEmision = lazy(() => import('@/pages/admin/AdminEmision'));
 const AdminOyentes = lazy(() => import('@/pages/admin/AdminOyentes'));
 const AdminCorreos = lazy(() => import('@/pages/admin/AdminCorreos'));
+const AdminTareas = lazy(() => import('@/pages/admin/AdminTareas'));
 const Cuenta = lazy(() => import('@/pages/Cuenta'));
 const Donar = lazy(() => import('@/pages/Donar'));
 const Baja = lazy(() => import('@/pages/Baja'));
@@ -145,6 +146,7 @@ const AuthenticatedApp = () => {
           <Route path="emision" element={<AdminEmision />} />
           <Route path="oyentes" element={<AdminOyentes />} />
           <Route path="correos" element={<AdminCorreos />} />
+          <Route path="tareas" element={<AdminTareas />} />
         </Route>
       </Route>
 

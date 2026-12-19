@@ -5,7 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { normalizeTrackTitle, safeAudioUrl } from '@/lib/trackUtils';
 import { registerGenre } from '@/lib/useGenres';
-import { Loader2, Inbox, Check, X, ExternalLink, BadgeCheck, AlertTriangle } from 'lucide-react';
+import { Loader2, Inbox, Check, X, ExternalLink, BadgeCheck, AlertTriangle, Mail } from 'lucide-react';
 import { hasDeclaredTool } from '@/lib/aiTools';
 import { SunoPlayer, sunoClipId } from '@/components/SongLinkField';
 import { uploadToCloudinary, checkAudioFile, MAX_AUDIO_MB } from '@/lib/cloudinary';
@@ -22,6 +22,7 @@ export default function AdminSubmissions() {
   const [notes, setNotes] = useState({});
   const [busyId, setBusyId] = useState(null);
   const [actionError, setActionError] = useState('');
+  const [notifyBusy, setNotifyBusy] = useState(null);
   const [fixBusy, setFixBusy] = useState({});
   // Envíos hechos sin cuenta cuyo artista no terminó de registrarse (o el servidor no los pasó).
   const [unfinished, setUnfinished] = useState([]);
@@ -66,6 +67,24 @@ export default function AdminSubmissions() {
       setActionError(e?.message || 'No se pudo subir el MP3.');
     } finally {
       setFixBusy((prev) => { const n = { ...prev }; delete n[item.id]; return n; });
+    }
+  };
+
+  // Aviso por email del envío (lo mandaba la automatización; ahora, a mano).
+  const notifyMe = async (item) => {
+    setNotifyBusy(item.id);
+    setActionError('');
+    try {
+      await base44.functions.invoke('notifyNewSubmission', {
+        artist_name: item.artist_name,
+        song_title: item.song_title,
+        genre: item.genre,
+        sender_email: item.email,
+      });
+    } catch (e) {
+      setActionError(e?.response?.data?.error || e?.message || 'No se pudo enviar el aviso.');
+    } finally {
+      setNotifyBusy(null);
     }
   };
 
@@ -364,6 +383,18 @@ export default function AdminSubmissions() {
                     <p className="mt-2 whitespace-pre-line text-sm text-muted-foreground">{s.lyrics}</p>
                   </details>
                 )}
+
+                <div className="mt-3">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="rounded-full text-muted-foreground"
+                    disabled={notifyBusy === s.id}
+                    onClick={() => notifyMe(s)}
+                  >
+                    {notifyBusy === s.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />} Avisarme por email
+                  </Button>
+                </div>
 
                 <div className="mt-3">
                   <Textarea
