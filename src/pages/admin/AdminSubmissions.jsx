@@ -5,7 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { normalizeTrackTitle, safeAudioUrl } from '@/lib/trackUtils';
 import { registerGenre } from '@/lib/useGenres';
-import { Loader2, Inbox, Check, X, ExternalLink, Sparkles, BadgeCheck, AlertTriangle } from 'lucide-react';
+import { Loader2, Inbox, Check, X, ExternalLink, BadgeCheck, AlertTriangle } from 'lucide-react';
 import { hasDeclaredTool } from '@/lib/aiTools';
 import { SunoPlayer, sunoClipId } from '@/components/SongLinkField';
 import { uploadToCloudinary, checkAudioFile, MAX_AUDIO_MB } from '@/lib/cloudinary';
@@ -21,9 +21,6 @@ export default function AdminSubmissions() {
   const [items, setItems] = useState(null);
   const [notes, setNotes] = useState({});
   const [busyId, setBusyId] = useState(null);
-  const [audioUrls, setAudioUrls] = useState({});
-  const [aiOpinions, setAiOpinions] = useState({});
-  const [aiBusyId, setAiBusyId] = useState(null);
   const [actionError, setActionError] = useState('');
   const [fixBusy, setFixBusy] = useState({});
   // Envíos hechos sin cuenta cuyo artista no terminó de registrarse (o el servidor no los pasó).
@@ -72,33 +69,12 @@ export default function AdminSubmissions() {
     }
   };
 
-  const getOpinion = async (item) => {
-    if (aiBusyId) return;
-    setAiBusyId(item.id);
-    try {
-      const res = await base44.functions.invoke('aiSubmissionOpinion', { submission_id: item.id });
-      if (res.data?.opinion) setAiOpinions((prev) => ({ ...prev, [item.id]: res.data.opinion }));
-    } finally {
-      setAiBusyId(null);
-    }
-  };
-
   const load = useCallback(async () => {
     setItems(null);
     setActionError('');
     try {
       const { items: rows } = await base44.entities.Submission.filter({ status }, { sort: '-created_date', limit: 100 });
       setItems(rows);
-      const signed = {};
-      for (const r of rows) {
-        if (r.audio_file_uri) {
-          try {
-            const res = await base44.integrations.Core.CreateFileSignedUrl({ file_uri: r.audio_file_uri, expires_in: 3600 });
-            signed[r.id] = res.signed_url;
-          } catch { /* ignore */ }
-        }
-      }
-      setAudioUrls(signed);
     } catch {
       setItems([]);
     }
@@ -285,7 +261,7 @@ export default function AdminSubmissions() {
           {actionError && <p className="mb-3 text-sm font-medium text-destructive">{actionError}</p>}
           {ordered.map((s, i) => {
             const safeLink = safeAudioUrl(s.audio_link);
-            const audioSrc = audioUrls[s.id] || safeLink || null;
+            const audioSrc = safeLink || null;
             const badTool = !hasDeclaredTool(s.tool);
             return (
               <Fragment key={s.id}>
@@ -388,25 +364,6 @@ export default function AdminSubmissions() {
                     <p className="mt-2 whitespace-pre-line text-sm text-muted-foreground">{s.lyrics}</p>
                   </details>
                 )}
-
-                <div className="mt-3">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="rounded-full"
-                    disabled={aiBusyId === s.id}
-                    onClick={() => getOpinion(s)}
-                  >
-                    {aiBusyId === s.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4 text-primary" />}
-                    {(s.ai_opinion || aiOpinions[s.id]) ? 'Renovar consejo de IA' : 'Consejo de IA'}
-                  </Button>
-                  {(aiOpinions[s.id] || s.ai_opinion) && (
-                    <p className="mt-2 rounded-2xl border border-primary/30 bg-primary/5 p-3 text-sm leading-relaxed">
-                      <span className="font-semibold text-primary">Consejo de IA: </span>
-                      {aiOpinions[s.id] || s.ai_opinion}
-                    </p>
-                  )}
-                </div>
 
                 <div className="mt-3">
                   <Textarea
