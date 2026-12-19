@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
+import { processZone } from '../../shared/radioQueueCore.ts';
 
 // PÚBLICA. Devuelve qué suena ahora en SONORIA FM y las siguientes canciones, con su hora de
 // inicio y fin exactas (ms desde 1970). Lee la cola de emisión (entidad RadioQueue) que mantiene
@@ -15,6 +16,8 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 // Hay que reproducirla desde (serverTime - startsAt) ms.
 
 const MIN_AHEAD_MS = 8 * 60 * 1000;
+// Rellenos en curso por zona: si varios oyentes entran a la vez, no se repite el trabajo.
+const inflight = {};
 // Nadie puede pedir la parrilla con una fecha muy lejana: así una llamada externa no obliga a
 // regenerar la cola una y otra vez.
 const MAX_AHEAD_MS = 30 * 60 * 1000;
@@ -48,13 +51,17 @@ export default async function(req) {
 
     let queue = await loadQueue(db, zone);
     let last = queue[queue.length - 1];
-    // Si la cola se queda corta (la tarea programada no ha corrido), se rellena aquí mismo.
+    // Si la cola se queda corta (la tarea programada no ha corrido), se rellena aquí mismo con el
+    // mismo motor que radioQueue. Sin llamar a otra función: no depende de automatizaciones ni
+    // consume créditos, así que la radio sigue sonando aunque el saldo esté a cero.
     if (!last || last.ends_at < Date.now() + MIN_AHEAD_MS) {
       try {
-        await base44.asServiceRole.functions.invoke('radioQueue', { zone, k: Deno.env.get('RADIO_INTERNAL_KEY') || '' });
+        if (!inflight[zone]) inflight[zone] = processZone(db, zone).finally(() => { inflight[zone] = null; });
+        await inflight[zone];
         queue = await loadQueue(db, zone);
       } catch (e) {
-        /* se responde con lo que haya */
+        // Se responde con lo que haya, pero dejamos rastro del fallo en los registros.
+        console.error('No se pudo rellenar la cola:', e?.message || e);
       }
     }
 
